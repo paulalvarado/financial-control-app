@@ -35,11 +35,29 @@ interface OpcionMenu {
 const OPCIONES: OpcionMenu[] = [
   { etiqueta: 'Cuentas', descripcion: 'Efectivo, bancos y tarjetas', icono: Wallet, ruta: '/cuentas', fase: 2 },
   { etiqueta: 'Categorías', descripcion: 'De gastos e ingresos', icono: Tags, ruta: '/ajustes/categorias', fase: 2 },
-  { etiqueta: 'Presupuestos', descripcion: 'Límites mensuales por categoría', icono: PiggyBank, fase: 3 },
-  { etiqueta: 'Recurrentes', descripcion: 'Salario, suscripciones y servicios', icono: Repeat, fase: 3 },
+  {
+    etiqueta: 'Presupuestos',
+    descripcion: 'Límites mensuales por categoría',
+    icono: PiggyBank,
+    ruta: '/presupuestos',
+    fase: 3,
+  },
+  {
+    etiqueta: 'Recurrentes',
+    descripcion: 'Salario, suscripciones y servicios',
+    icono: Repeat,
+    ruta: '/recurrentes',
+    fase: 3,
+  },
   { etiqueta: 'Reportes', descripcion: 'Gráficas y exportación', icono: BarChart3, fase: 4 },
   { etiqueta: 'Por aprobar', descripcion: 'Gastos detectados en Gmail', icono: MailCheck, fase: 5 },
-  { etiqueta: 'Ajustes', descripcion: 'Notificaciones, dispositivos y Gmail', icono: Settings, fase: 3 },
+  {
+    etiqueta: 'Ajustes',
+    descripcion: 'Notificaciones, dispositivos y Gmail',
+    icono: Settings,
+    ruta: '/ajustes',
+    fase: 3,
+  },
 ];
 
 /**

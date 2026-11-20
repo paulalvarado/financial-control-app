@@ -72,6 +72,19 @@ export function fechaCompacta(fecha: string, ahora = new Date()): string {
 }
 
 /**
+ * Tiempo transcurrido desde un instante ISO: "hace un momento", "hace 5 min", "hace 3 h",
+ * "ayer", "Jue 18 de nov".
+ */
+export function haceCuanto(instante: string, ahora = new Date()): string {
+  const fecha = new Date(instante);
+  const minutos = Math.round((ahora.getTime() - fecha.getTime()) / 60_000);
+  if (minutos < 1) return 'hace un momento';
+  if (minutos < 60) return `hace ${minutos} min`;
+  if (minutos < 24 * 60 && fecha.getDate() === ahora.getDate()) return `hace ${Math.round(minutos / 60)} h`;
+  return etiquetaDia(hoyIso(fecha), ahora).replace('Hoy', 'hoy').replace('Ayer', 'ayer');
+}
+
+/**
  * "en 3 días", "mañana", "hoy", "hace 2 días".
  */
 export function relativoEnDias(dias: number): string {

@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/Toaster';
 import { TransactionSheet } from '@/features/transactions/components/TransactionSheet';
 import { AnimatedOutlet } from './AnimatedOutlet';
 import { BottomNav } from './BottomNav';
+import { PushListener } from './PushListener';
 
 /**
  * Contenedor móvil centrado (máx. 512 px). El padding inferior deja espacio a la barra flotante.
@@ -19,6 +20,7 @@ export function AppShell() {
       <BottomNav />
       <TransactionSheet />
       <Toaster />
+      <PushListener />
     </div>
   );
 }

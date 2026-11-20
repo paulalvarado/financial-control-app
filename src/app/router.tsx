@@ -73,6 +73,27 @@ export const router = createBrowserRouter([
                   import('@/features/categories/pages/CategoriesPage').then((m) => ({ Component: m.CategoriesPage })),
               },
               {
+                path: 'presupuestos',
+                lazy: () => import('@/features/budgets/pages/BudgetsPage').then((m) => ({ Component: m.BudgetsPage })),
+              },
+              {
+                path: 'recurrentes',
+                lazy: () =>
+                  import('@/features/recurring/pages/RecurringPage').then((m) => ({ Component: m.RecurringPage })),
+              },
+              {
+                path: 'notificaciones',
+                lazy: () =>
+                  import('@/features/notifications/pages/NotificationsPage').then((m) => ({
+                    Component: m.NotificationsPage,
+                  })),
+              },
+              {
+                path: 'ajustes',
+                lazy: () =>
+                  import('@/features/settings/pages/SettingsPage').then((m) => ({ Component: m.SettingsPage })),
+              },
+              {
                 path: 'mas',
                 lazy: () => import('@/features/settings/pages/MorePage').then((m) => ({ Component: m.MorePage })),
               },
