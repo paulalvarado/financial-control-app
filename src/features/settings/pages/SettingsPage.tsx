@@ -2,7 +2,18 @@
  * Ajustes (`/ajustes`): notificaciones push en este dispositivo, dispositivos registrados, tipos
  * de aviso, recordatorio de cuotas, horario de silencio y accesos a categorías y Gmail.
  */
-import { BellRing, ChevronLeft, ChevronRight, Mail, Share, Smartphone, Tags, Trash2 } from 'lucide-react';
+import {
+  BellRing,
+  ChevronLeft,
+  ChevronRight,
+  DatabaseBackup,
+  Download,
+  Mail,
+  Share,
+  Smartphone,
+  Tags,
+  Trash2,
+} from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
@@ -11,8 +22,9 @@ import { Card, SectionTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Switch } from '@/components/ui/Switch';
 import { avisar } from '@/components/ui/Toaster';
+import { descargarArchivo, useCrearRespaldo, useRespaldos } from '@/features/reports/api';
 import { cn } from '@/lib/cn';
-import { haceCuanto } from '@/lib/dates';
+import { fechaCompacta, haceCuanto } from '@/lib/dates';
 import { esIos, esPwaInstalada, firebaseConfigurado, soportaPush } from '@/lib/firebase';
 import {
   type Ajustes,
@@ -111,6 +123,8 @@ export function SettingsPage() {
             <HorarioSilencio ajustes={a} onCambiar={cambiar} />
           </>
         )}
+
+        <SeccionRespaldos />
 
         <section className="flex flex-col gap-3">
           <SectionTitle>Datos</SectionTitle>
@@ -322,6 +336,64 @@ function HorarioSilencio({
             />
           </div>
         )}
+      </Card>
+    </section>
+  );
+}
+
+/**
+ * Respaldos de la base de datos: se crean solos cada noche; aquí se puede crear uno al momento y
+ * descargarlos para guardar una copia fuera del servidor.
+ */
+function SeccionRespaldos() {
+  const respaldos = useRespaldos();
+  const crear = useCrearRespaldo();
+
+  return (
+    <section className="flex flex-col gap-3">
+      <SectionTitle>Respaldos</SectionTitle>
+      <Card className="flex flex-col gap-3">
+        <div className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-superficie-2 text-texto-suave">
+            <DatabaseBackup className="size-5" aria-hidden="true" />
+          </span>
+          <p className="text-apagado text-sm">
+            Copia automática de la base cada noche (se guardan 30 días). Descarga una de vez en cuando para tener una
+            copia fuera del servidor.
+          </p>
+        </div>
+        <Button
+          variante="secundario"
+          cargando={crear.isPending}
+          onClick={() =>
+            crear.mutate(undefined, {
+              onSuccess: () => avisar({ mensaje: 'Respaldo creado' }),
+              onError: () => avisar({ tipo: 'error', mensaje: 'No se pudo crear el respaldo' }),
+            })
+          }
+        >
+          Respaldar ahora
+        </Button>
+        {(respaldos.data ?? []).slice(0, 5).map((r) => (
+          <div key={r.name} className="flex items-center gap-3 border-borde border-t pt-3 text-sm">
+            <span className="flex-1">
+              <span className="block font-medium">{fechaCompacta(r.date)}</span>
+              <span className="block text-apagado text-xs">{(r.sizeBytes / 1024).toFixed(0)} KB</span>
+            </span>
+            <button
+              type="button"
+              aria-label={`Descargar respaldo del ${fechaCompacta(r.date)}`}
+              onClick={() =>
+                descargarArchivo(`/backups/${r.name}`, r.name).catch(() =>
+                  avisar({ tipo: 'error', mensaje: 'No se pudo descargar' }),
+                )
+              }
+              className="flex size-9 items-center justify-center rounded-lg text-texto-suave hover:text-acento"
+            >
+              <Download className="size-4" />
+            </button>
+          </div>
+        ))}
       </Card>
     </section>
   );

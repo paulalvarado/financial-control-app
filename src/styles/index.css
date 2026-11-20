@@ -31,6 +31,13 @@
   --color-peligro: #f87171; /* errores y acciones destructivas */
   --color-peligro-suave: #fca5a5;
 
+  /* Series de gráficas (validadas con la guía de dataviz sobre el fondo oscuro: banda de
+     luminosidad, separación para daltonismo y contraste). Más profundas que los colores de
+     interfaz para que las marcas no deslumbren. */
+  --color-serie-ingreso: #199e70;
+  --color-serie-gasto: #d95926;
+  --color-serie-neutra: #3987e5;
+
   /* Curvas de animación (las mismas que en components/motion/variants.ts) */
   --ease-salida: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-rebote: cubic-bezier(0.34, 1.56, 0.64, 1);

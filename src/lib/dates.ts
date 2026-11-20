@@ -103,3 +103,22 @@ export function saludo(ahora = new Date()): string {
   if (hora >= 12 && hora < 19) return 'Buenas tardes';
   return 'Buenas noches';
 }
+
+/**
+ * Mes abreviado de un `YYYY-MM` para ejes: "2026-11" → "Nov".
+ */
+export function mesCorto(mes: string): string {
+  const [y, m] = mes.split('-').map(Number) as [number, number];
+  const texto = new Intl.DateTimeFormat(LOCALE, { month: 'short' }).format(new Date(y, m - 1, 1)).replace('.', '');
+  return primeraMayuscula(texto);
+}
+
+/**
+ * Mes y año legibles de un `YYYY-MM`: "2026-11" → "Noviembre 2026".
+ */
+export function mesLargo(mes: string): string {
+  const [y, m] = mes.split('-').map(Number) as [number, number];
+  return primeraMayuscula(
+    new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1)),
+  ).replace(' de ', ' ');
+}

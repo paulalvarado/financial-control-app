@@ -104,7 +104,10 @@ export function NotificationsPage() {
                       <span className="mt-0.5 block text-apagado text-sm">{n.body}</span>
                     </span>
                     {sinLeer && (
-                      <span className="mt-1.5 size-2 shrink-0 rounded-full bg-acento" aria-label="Sin leer" />
+                      <>
+                        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-acento" aria-hidden="true" />
+                        <span className="sr-only">Sin leer</span>
+                      </>
                     )}
                   </button>
                 </m.li>

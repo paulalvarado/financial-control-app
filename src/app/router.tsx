@@ -82,6 +82,10 @@ export const router = createBrowserRouter([
                   import('@/features/recurring/pages/RecurringPage').then((m) => ({ Component: m.RecurringPage })),
               },
               {
+                path: 'reportes',
+                lazy: () => import('@/features/reports/pages/ReportsPage').then((m) => ({ Component: m.ReportsPage })),
+              },
+              {
                 path: 'notificaciones',
                 lazy: () =>
                   import('@/features/notifications/pages/NotificationsPage').then((m) => ({

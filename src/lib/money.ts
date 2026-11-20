@@ -54,3 +54,18 @@ export function textoACentavos(texto: string): number | null {
   const [enteros = '0', decimales = ''] = limpio.split('.');
   return Number(enteros) * 100 + Number(decimales.padEnd(2, '0'));
 }
+
+/** Formateador compacto para ejes de gráficas: 125000 centavos → "$1.3K". */
+const formatoCompacto = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: MONEDA_BASE,
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+/**
+ * Monto abreviado para ejes y etiquetas pequeñas: `formatearCompacto(125000)` → `"$1.3K"`.
+ */
+export function formatearCompacto(centavos: number): string {
+  return formatoCompacto.format(centavos / 100);
+}

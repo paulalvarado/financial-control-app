@@ -49,7 +49,7 @@ const OPCIONES: OpcionMenu[] = [
     ruta: '/recurrentes',
     fase: 3,
   },
-  { etiqueta: 'Reportes', descripcion: 'Gráficas y exportación', icono: BarChart3, fase: 4 },
+  { etiqueta: 'Reportes', descripcion: 'Gráficas y exportación', icono: BarChart3, ruta: '/reportes', fase: 4 },
   { etiqueta: 'Por aprobar', descripcion: 'Gastos detectados en Gmail', icono: MailCheck, fase: 5 },
   {
     etiqueta: 'Ajustes',
