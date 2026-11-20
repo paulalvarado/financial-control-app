@@ -93,6 +93,15 @@ export const router = createBrowserRouter([
                   })),
               },
               {
+                path: 'por-aprobar',
+                lazy: () =>
+                  import('@/features/gmail/pages/ApprovalsPage').then((m) => ({ Component: m.ApprovalsPage })),
+              },
+              {
+                path: 'ajustes/gmail',
+                lazy: () => import('@/features/gmail/pages/GmailPage').then((m) => ({ Component: m.GmailPage })),
+              },
+              {
                 path: 'ajustes',
                 lazy: () =>
                   import('@/features/settings/pages/SettingsPage').then((m) => ({ Component: m.SettingsPage })),

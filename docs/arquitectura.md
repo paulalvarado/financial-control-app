@@ -24,8 +24,10 @@ financial-control-app/
 │   │   │   ├── components/QuickAddSheet.tsx   # Alta rápida (botón +)
 │   │   │   ├── lib/amount-input.ts            # Lógica pura del teclado numérico (+ pruebas)
 │   │   │   └── pages/TransactionsPage.tsx
-│   │   ├── debts/pages/DebtsPage.tsx
-│   │   ├── settings/pages/MorePage.tsx        # Menú "Más" y cierre de sesión
+│   │   ├── accounts/  categories/  debts/  budgets/  recurring/
+│   │   ├── reports/                           # Gráficas propias (components/) y escalas (lib/ + pruebas)
+│   │   ├── notifications/  gmail/             # Centro de avisos · Gmail y "Por aprobar"
+│   │   ├── settings/                          # Ajustes, menú "Más", push
 │   │   └── errors/pages/NotFoundPage.tsx
 │   ├── components/
 │   │   ├── ui/                   # Button, Input, Sheet, Skeleton (componentes propios, ver abajo)
@@ -56,15 +58,21 @@ financial-control-app/
 
 Las URLs visibles están en español; el código y la API siguen en inglés.
 
-| Ruta | Página | Estado |
-|------|--------|--------|
-| `/login` | Login (pública) | ✅ fase 1 |
-| `/` | Inicio (dashboard) | ✅ estructura · datos en fase 2 |
-| `/movimientos` | Movimientos | ✅ estado vacío · lista en fase 2 |
-| `/deudas` | Deudas | ✅ estado vacío · módulo en fase 2 |
-| `/mas` | Menú "Más" + cerrar sesión | ✅ fase 1 |
-| `/cuentas`, `/presupuestos`, `/recurrentes`, `/reportes`, `/por-aprobar`, `/ajustes/*` | Secciones de "Más" | fases 2–5 |
-| `*` | No encontrada | ✅ |
+| Ruta | Página |
+|------|--------|
+| `/login` | Login (pública) |
+| `/` | Inicio: patrimonio, mes, próximos pagos, presupuestos en riesgo, pendientes de Gmail, últimos movimientos |
+| `/movimientos` | Historial por día con búsqueda y filtro por tipo (tocar = editar) |
+| `/cuentas` · `/cuentas/:id` | Cuentas con saldo; detalle con ajuste de saldo, archivar y movimientos |
+| `/deudas` · `/deudas/nueva` · `/deudas/:id` · `/deudas/:id/editar` | Deudas (debo / me deben), alta nueva o existente, detalle con proyección, simulación y pagos |
+| `/presupuestos` | Límites mensuales por categoría |
+| `/recurrentes` | Ingresos y gastos fijos (registrar, saltar, pausar) |
+| `/reportes` | Gráficas y exportación CSV |
+| `/notificaciones` | Centro de notificaciones |
+| `/por-aprobar` | Gastos detectados en Gmail (deslizar para decidir) |
+| `/ajustes` · `/ajustes/categorias` · `/ajustes/gmail` | Push, avisos, silencio, respaldos, categorías y Gmail |
+| `/mas` | Menú de secciones y cerrar sesión |
+| `*` | No encontrada |
 
 - Todas las páginas se cargan con `lazy` en el router; la primera carga muestra `SplashScreen` (`HydrateFallback`).
 - `RequireAuth` consulta `GET /auth/me`; si no hay sesión redirige a `/login` y recuerda la ruta original.
@@ -90,7 +98,7 @@ Las URLs visibles están en español; el código y la API siguen en inglés.
 
 ## Componentes de interfaz
 
-Por ahora son **componentes propios** sobre Tailwind (Button, Input, Sheet, Skeleton) en lugar de shadcn/ui: cubren la fase 1 con menos dependencias y con las animaciones de Motion integradas. Cuando hagan falta piezas complejas (selects con búsqueda, calendarios, diálogos con trampa de foco) se evaluará agregar los de shadcn/ui (Radix) uno por uno.
+Son **componentes propios** (Button, Input, Select, MoneyField, SegmentedControl, Switch, ProgressBar, Sheet, ConfirmSheet, Card, Toaster, Skeleton) sobre Tailwind (Button, Input, Sheet, Skeleton) en lugar de shadcn/ui: cubren la fase 1 con menos dependencias y con las animaciones de Motion integradas. Cuando hagan falta piezas complejas (selects con búsqueda, calendarios, diálogos con trampa de foco) se evaluará agregar los de shadcn/ui (Radix) uno por uno.
 
 ## Convenciones de código
 

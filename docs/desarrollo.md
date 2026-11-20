@@ -20,7 +20,7 @@ Todas las variables `VITE_*` terminan dentro del bundle: **son públicas**. Nunc
 | `VITE_FIREBASE_PROJECT_ID` | | | |
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | | | |
 | `VITE_FIREBASE_APP_ID` | | | |
-| `VITE_FIREBASE_VAPID_KEY` | | | Clave pública de Web Push (Firebase → Cloud Messaging → Web Push certificates) |
+| `VITE_FIREBASE_VAPID_KEY` | | | Clave pública de Web Push (Firebase → Cloud Messaging → Web Push certificates). Pasos en `docs/12-configuracion-externa.md` |
 
 ## Comandos
 
@@ -38,6 +38,7 @@ npm run icons        # Regenera los PNG de la PWA desde public/favicon.svg
 Versiones base (al iniciar la fase 1): React 19, Vite 8, React Router 8, Motion 14, Tailwind CSS 4, TanStack Query 5, TypeScript 7, Node 24 LTS.
 
 Notas:
+- **Vitest en Git Bash**: ejecutar `npm test` desde PowerShell o cmd. En Git Bash la unidad queda como `c:` (minúscula), Node carga `vitest` dos veces y todas las pruebas fallan con *Cannot read properties of undefined (reading 'config')*.
 - React Router 8 ya no acepta `fallbackElement` en `RouterProvider`: la pantalla de carga inicial se define con `HydrateFallback` en la ruta raíz.
 - El service worker se compila con su propio `tsconfig.sw.json` (lib `WebWorker`), porque mezclar `DOM` y `WebWorker` en el mismo proyecto produce conflictos de tipos.
 

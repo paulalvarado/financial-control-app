@@ -2,7 +2,7 @@
 
 PWA de Financial Control. En desarrollo corre con el **Node/npm instalado en la PC** (`npm run dev`) para máximo rendimiento; en producción se sirve como build estático en Dokploy.
 
-**Stack**: React · Vite · TypeScript · Tailwind CSS · Motion · React Router · TanStack Query · Zustand · React Hook Form + Zod · lucide-react · vite-plugin-pwa · Firebase Messaging (fase 3) · Recharts (fase 4, diferido).
+**Stack**: React · Vite · TypeScript · Tailwind CSS · Motion · React Router · TanStack Query · Zustand · React Hook Form + Zod · lucide-react · vite-plugin-pwa · Firebase Messaging · gráficas propias en SVG/HTML.
 
 **Diseño**: opción B · Noche (ver [UI/UX y animaciones](ui-ux-y-animaciones.md)).
 

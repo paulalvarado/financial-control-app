@@ -41,23 +41,76 @@ const config = {
 if (config.apiKey && config.projectId && config.appId) {
   const mensajeria = getMessaging(initializeApp(config));
 
-  /** Muestra la notificación a partir de los datos del mensaje. */
+  /**
+   * Muestra la notificación a partir de los datos del mensaje. Los gastos detectados en Gmail
+   * llevan botones "Sí / No" (Android y escritorio; iOS no muestra acciones y abre la app).
+   */
   onBackgroundMessage(mensajeria, (mensaje) => {
     const datos = mensaje.data ?? {};
-    return self.registration.showNotification(datos.title ?? 'Financial Control', {
+    const esDetectado = datos.type === 'detected_expense' && datos.entityId;
+    const opciones: NotificationOptions & { actions?: { action: string; title: string }[] } = {
       body: datos.body,
       icon: '/pwa-192x192.png',
       badge: '/pwa-64x64.png',
       tag: datos.tag,
-      data: { url: datos.url ?? '/' },
-    });
+      data: { url: datos.url ?? '/', detectadoId: esDetectado ? datos.entityId : undefined },
+    };
+    if (esDetectado) {
+      opciones.actions = [
+        { action: 'aprobar', title: 'Sí, lo hice' },
+        { action: 'rechazar', title: 'No fui yo' },
+      ];
+    }
+    return self.registration.showNotification(datos.title ?? 'Financial Control', opciones);
   });
 }
 
-/** Al tocar la notificación: enfoca una ventana de la app (navegando a la ruta) o abre una nueva. */
+/** URL base de la API (vacía = mismo origen, como en desarrollo con el proxy). */
+const URL_API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;
+
+/**
+ * Aprueba o descarta un gasto detectado desde la notificación (la cookie de sesión viaja porque
+ * app y API son del mismo sitio). Devuelve true si la API respondió bien.
+ */
+async function resolverDetectado(id: string, accion: 'aprobar' | 'rechazar'): Promise<boolean> {
+  try {
+    const respuesta = await fetch(`${URL_API}/detected-expenses/${id}/${accion === 'aprobar' ? 'approve' : 'reject'}`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    return respuesta.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Al tocar la notificación: resuelve la acción (Sí/No) o abre la app en la ruta indicada. */
 self.addEventListener('notificationclick', (evento) => {
   evento.notification.close();
-  const url = (evento.notification.data as { url?: string } | undefined)?.url ?? '/';
+  const datos = (evento.notification.data ?? {}) as { url?: string; detectadoId?: string };
+  const url = datos.url ?? '/';
+
+  if ((evento.action === 'aprobar' || evento.action === 'rechazar') && datos.detectadoId) {
+    const accion = evento.action;
+    const id = datos.detectadoId;
+    evento.waitUntil(
+      resolverDetectado(id, accion).then(async (ok) => {
+        if (ok) {
+          await self.registration.showNotification(accion === 'aprobar' ? 'Gasto registrado' : 'Gasto descartado', {
+            icon: '/pwa-192x192.png',
+            badge: '/pwa-64x64.png',
+            tag: `detected_expense-${id}`,
+          });
+          return;
+        }
+        // Si faltan datos (categoría o cuenta) o no hay sesión, se abre la pantalla para decidir ahí.
+        await self.clients.openWindow('/por-aprobar');
+      }),
+    );
+    return;
+  }
 
   evento.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (ventanas) => {

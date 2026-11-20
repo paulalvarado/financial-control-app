@@ -50,7 +50,13 @@ const OPCIONES: OpcionMenu[] = [
     fase: 3,
   },
   { etiqueta: 'Reportes', descripcion: 'Gráficas y exportación', icono: BarChart3, ruta: '/reportes', fase: 4 },
-  { etiqueta: 'Por aprobar', descripcion: 'Gastos detectados en Gmail', icono: MailCheck, fase: 5 },
+  {
+    etiqueta: 'Por aprobar',
+    descripcion: 'Gastos detectados en Gmail',
+    icono: MailCheck,
+    ruta: '/por-aprobar',
+    fase: 5,
+  },
   {
     etiqueta: 'Ajustes',
     descripcion: 'Notificaciones, dispositivos y Gmail',

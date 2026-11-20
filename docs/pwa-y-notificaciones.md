@@ -32,6 +32,13 @@ Responsabilidades:
 4. **`notificationclick`**: si `event.action` es `approve`/`reject`, llama a la API y muestra confirmación; si no, enfoca una ventana existente o abre `data.url`.
 5. **No** cachear respuestas de la API en el SW: los datos offline los maneja TanStack Query persistido en IndexedDB (evita servir datos de sesión desde caché).
 
+## Implementación (fase 3 y 5)
+
+- `src/lib/firebase.ts`: carga diferida del SDK, `obtenerTokenPush()` con el registro del SW de la PWA y `escucharMensajes()` en primer plano.
+- `components/layout/PushListener.tsx`: si ya hay permiso, refresca el token al abrir la app y muestra los mensajes en primer plano como aviso.
+- `src/sw.ts`: `onBackgroundMessage` arma la notificación desde `data`; los gastos de Gmail llevan acciones **Sí, lo hice / No fui yo** que llaman a la API desde el SW (si falla, abre `/por-aprobar`).
+- Configuración pendiente (VAPID y cuenta de servicio): `docs/12-configuracion-externa.md`.
+
 ## Activar notificaciones en un dispositivo
 
 1. Ajustes → Notificaciones → **Activar en este dispositivo** (el permiso se pide solo tras este gesto).

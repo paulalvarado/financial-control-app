@@ -59,6 +59,18 @@ Elegido el 2026-11-20 entre tres propuestas (A · Calma, B · Noche, C · Vibran
 
 Ingreso y gasto se distinguen también por **signo** (+ / −) y luminosidad, no solo por el tono.
 
+### Colores de gráficas
+
+Las marcas de las gráficas usan tonos validados con la guía de dataviz (luminosidad, separación para daltonismo y contraste sobre `superficie`):
+
+| Token | Valor | Uso |
+|-------|-------|-----|
+| `serie-ingreso` | `#199e70` | Ingresos |
+| `serie-gasto` | `#d95926` | Gastos |
+| `serie-neutra` | `#3987e5` | Series únicas (deuda) |
+
+Lima y naranja de la interfaz no se usan en gráficas: fallaban la prueba de daltonismo y deslumbraban sobre el fondo oscuro. Cada gráfica tiene leyenda (si hay 2+ series), panel de lectura táctil y vista de tabla.
+
 ### Tipografía
 
 - **Inter** (variable) para texto; **Space Grotesk** (variable) para títulos y cifras.
@@ -93,6 +105,7 @@ export const resorte = {
 - Aparición escalonada del inicio, el login y el menú "Más".
 - Montos que cuentan hasta su valor (`AnimatedMoney`) y barra de progreso con `scaleX`.
 - Sacudida del formulario de login ante un error.
+- Fases 2–5: hoja de alta en dos pasos con transición lateral, listas con `layout`, barras de presupuestos y gráficas que crecen desde la base, línea de deuda que se dibuja (`pathLength`), tarjetas de "Por aprobar" arrastrables con rotación y sellos APROBAR / DESCARTAR, interruptores con spring y celebración al saldar una deuda.
 
 ### Catálogo
 
