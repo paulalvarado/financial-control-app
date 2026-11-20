@@ -1,34 +1,37 @@
 /**
  * Inicio (dashboard). Responde de un vistazo: ¿cuánto tengo?, ¿cuánto llevo este mes? y
- * ¿qué tengo que pagar pronto?
- *
- * Fase 1: estructura visual con valores en cero. Fase 2: los datos vendrán de `GET /dashboard`.
+ * ¿qué tengo que pagar pronto? Los datos vienen de `GET /dashboard`.
  */
 
-import { Bell, CalendarClock, Plus, Receipt } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Bell, CalendarClock, ChevronRight, MailCheck, Plus, Receipt } from 'lucide-react';
 import { m } from 'motion/react';
+import { Link } from 'react-router';
 import { AnimatedMoney } from '@/components/motion/AnimatedMoney';
 import { variantesElemento, variantesEscalonadas } from '@/components/motion/variants';
+import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { Money } from '@/components/shared/Money';
+import { ErrorState, ListSkeleton } from '@/components/shared/States';
 import { Button } from '@/components/ui/Button';
+import { SectionTitle } from '@/components/ui/Card';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useSesion } from '@/features/auth/api';
-import { fechaCorta, nombreMes, saludo } from '@/lib/dates';
+import { TransactionRow } from '@/features/transactions/components/TransactionRow';
+import { cn } from '@/lib/cn';
+import { fechaCompacta, fechaCorta, nombreMes, relativoEnDias, saludo } from '@/lib/dates';
 import { useUiStore } from '@/stores/ui.store';
-
-/** Resumen provisional hasta conectar `GET /dashboard` en la fase 2. */
-const RESUMEN_VACIO = { patrimonioCentavos: 0, ingresosMesCentavos: 0, gastosMesCentavos: 0 };
+import { type Dashboard, useDashboard } from '../api';
 
 /**
  * Página de inicio con aparición escalonada de sus bloques.
  */
 export function DashboardPage() {
   const { data: sesion } = useSesion();
+  const dashboard = useDashboard();
   const abrirAltaRapida = useUiStore((s) => s.abrirAltaRapida);
-  const resumen = RESUMEN_VACIO;
-  const porcentajeGastado =
-    resumen.ingresosMesCentavos > 0
-      ? Math.min(100, Math.round((resumen.gastosMesCentavos / resumen.ingresosMesCentavos) * 100))
-      : 0;
+  const editarMovimiento = useUiStore((s) => s.editarMovimiento);
+  const datos = dashboard.data;
 
   return (
     <m.div variants={variantesEscalonadas} initial="inicial" animate="visible" className="flex flex-col gap-6">
@@ -43,78 +46,224 @@ export function DashboardPage() {
             <h1 className="font-semibold">{saludo()}</h1>
           </div>
         </div>
-        <button
-          type="button"
-          aria-label="Notificaciones"
-          className="flex size-11 items-center justify-center rounded-full border border-borde-fuerte bg-superficie text-texto"
+        <Link
+          to="/notificaciones"
+          aria-label={
+            datos?.unreadNotifications ? `Notificaciones, ${datos.unreadNotifications} sin leer` : 'Notificaciones'
+          }
+          className="relative flex size-11 items-center justify-center rounded-full border border-borde-fuerte bg-superficie text-texto"
         >
           <Bell className="size-5" aria-hidden="true" />
-        </button>
+          {!!datos?.unreadNotifications && (
+            <span className="absolute top-2 right-2.5 size-2.5 rounded-full border-2 border-superficie bg-gasto" />
+          )}
+        </Link>
       </m.header>
+
+      {dashboard.isError && <ErrorState mensaje={dashboard.error.message} onReintentar={() => dashboard.refetch()} />}
 
       {/* Patrimonio disponible */}
       <m.section variants={variantesElemento} aria-label="Patrimonio disponible">
         <p className="text-apagado text-sm">Patrimonio disponible</p>
-        <AnimatedMoney
-          centavos={resumen.patrimonioCentavos}
-          className="cifras mt-1 block font-bold text-[46px] leading-none tracking-tight"
-        />
+        {datos ? (
+          <AnimatedMoney
+            centavos={datos.netWorthCents}
+            className="cifras mt-1 block font-bold text-[46px] leading-none tracking-tight"
+          />
+        ) : (
+          <Skeleton className="mt-2 h-11 w-52" />
+        )}
+        {datos && (datos.debts.iOweCents > 0 || datos.debts.owedToMeCents > 0) && (
+          <Link
+            to="/deudas"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-superficie-2 px-3 py-1.5 font-medium text-texto-suave text-xs"
+          >
+            Debes <Money centavos={datos.debts.iOweCents} className="text-gasto" />
+            {datos.debts.owedToMeCents > 0 && (
+              <>
+                · Te deben <Money centavos={datos.debts.owedToMeCents} className="text-acento" />
+              </>
+            )}
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+          </Link>
+        )}
       </m.section>
 
       {/* Resumen del mes (tarjeta lima) */}
-      <m.section
-        variants={variantesElemento}
-        aria-label={`Resumen de ${nombreMes()}`}
-        className="flex flex-col gap-4 rounded-3xl bg-acento p-5 text-acento-tinta"
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="font-bold font-display">{nombreMes()}</h2>
-          <p className="font-semibold text-xs">{porcentajeGastado} % de tus ingresos gastado</p>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <p className="font-medium text-xs">Ingresos</p>
-            <AnimatedMoney centavos={resumen.ingresosMesCentavos} className="cifras font-bold text-[22px]" />
-          </div>
-          <div>
-            <p className="font-medium text-xs">Gastos</p>
-            <AnimatedMoney centavos={resumen.gastosMesCentavos} className="cifras font-bold text-[22px]" />
-          </div>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-acento-tinta/15">
-          <m.div
-            className="h-full origin-left rounded-full bg-acento-tinta"
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: porcentajeGastado / 100 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-          />
-        </div>
-      </m.section>
+      <m.div variants={variantesElemento}>
+        <ResumenMes datos={datos} />
+      </m.div>
+
+      {/* Gastos detectados por aprobar (fase 5) */}
+      {!!datos?.pendingApprovals && (
+        <m.div variants={variantesElemento}>
+          <Link
+            to="/por-aprobar"
+            className="flex items-center gap-3 rounded-[18px] border border-borde-fuerte bg-superficie px-4 py-3.5"
+          >
+            <span className="flex size-10 items-center justify-center rounded-xl bg-gasto/15 text-gasto">
+              <MailCheck className="size-5" aria-hidden="true" />
+            </span>
+            <span className="flex-1 font-medium text-sm">
+              {datos.pendingApprovals} {datos.pendingApprovals === 1 ? 'gasto' : 'gastos'} de Gmail por aprobar
+            </span>
+            <span className="font-semibold text-acento text-sm">Revisar</span>
+          </Link>
+        </m.div>
+      )}
 
       {/* Próximos pagos */}
       <m.section variants={variantesElemento} className="flex flex-col gap-3">
-        <h2 className="font-bold font-display text-[17px]">Próximos pagos</h2>
-        <EmptyState
-          icono={CalendarClock}
-          titulo="Sin pagos próximos"
-          descripcion="Cuando registres deudas o gastos recurrentes, sus vencimientos aparecerán aquí."
-        />
+        <SectionTitle>Próximos pagos</SectionTitle>
+        {!datos ? (
+          <ListSkeleton filas={2} />
+        ) : datos.upcomingPayments.length === 0 ? (
+          <EmptyState
+            icono={CalendarClock}
+            titulo="Sin pagos en los próximos 15 días"
+            descripcion="Aquí aparecen las cuotas de tus deudas y los gastos recurrentes."
+          />
+        ) : (
+          <div className="-mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+            {datos.upcomingPayments.map((pago) => (
+              <Link
+                key={`${pago.kind}-${pago.id}-${pago.dueDate}`}
+                to={pago.kind === 'debt' ? `/deudas/${pago.id}` : '/recurrentes'}
+                className="flex w-40 shrink-0 snap-start flex-col gap-2.5 rounded-[18px] border border-borde-fuerte bg-superficie p-3.5"
+              >
+                <span
+                  className={cn(
+                    'self-start rounded-full px-2 py-0.5 font-bold text-[11px]',
+                    pago.daysLeft <= 2 ? 'bg-gasto text-acento-tinta' : 'bg-borde text-texto-suave',
+                  )}
+                >
+                  {pago.daysLeft <= 7 ? relativoEnDias(pago.daysLeft) : fechaCompacta(pago.dueDate)}
+                </span>
+                <span className="truncate font-medium text-[13px]">{pago.name}</span>
+                {pago.amountCents !== null ? (
+                  <Money
+                    centavos={pago.amountCents}
+                    tono={pago.direction === 'in' ? 'ingreso' : 'neutro'}
+                    className="font-bold text-lg"
+                  />
+                ) : (
+                  <span className="text-apagado text-sm">Monto variable</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        )}
       </m.section>
 
+      {/* Presupuestos en riesgo (fase 3) */}
+      {!!datos?.budgetsAtRisk.length && (
+        <m.section variants={variantesElemento} className="flex flex-col gap-3">
+          <SectionTitle accion={<EnlaceVerTodo a="/presupuestos" />}>Presupuestos en riesgo</SectionTitle>
+          {datos.budgetsAtRisk.map((p) => (
+            <div key={p.id} className="flex items-center gap-3">
+              <CategoryIcon icono={p.categoryIcon} color={p.categoryColor} tamano={36} />
+              <div className="flex flex-1 flex-col gap-1.5">
+                <div className="flex justify-between text-sm">
+                  <span className="font-medium">{p.categoryName}</span>
+                  <span className={cn('cifras font-semibold', p.percent >= 100 ? 'text-peligro' : 'text-alerta')}>
+                    {p.percent} %
+                  </span>
+                </div>
+                <ProgressBar porcentaje={p.percent} tono="auto" etiqueta={`Presupuesto de ${p.categoryName}`} />
+              </div>
+            </div>
+          ))}
+        </m.section>
+      )}
+
       {/* Últimos movimientos */}
-      <m.section variants={variantesElemento} className="flex flex-col gap-3">
-        <h2 className="font-bold font-display text-[17px]">Últimos movimientos</h2>
-        <EmptyState
-          icono={Receipt}
-          titulo="Aún no hay movimientos"
-          descripcion="Registra tu primer gasto o ingreso con el botón +."
-          accion={
-            <Button variante="secundario" icono={<Plus className="size-4" />} onClick={() => abrirAltaRapida()}>
-              Registrar movimiento
-            </Button>
-          }
-        />
+      <m.section variants={variantesElemento} className="flex flex-col gap-2">
+        <SectionTitle accion={<EnlaceVerTodo a="/movimientos" />}>Últimos movimientos</SectionTitle>
+        {!datos ? (
+          <ListSkeleton filas={3} />
+        ) : datos.recentTransactions.length === 0 ? (
+          <EmptyState
+            icono={Receipt}
+            titulo="Aún no hay movimientos"
+            descripcion="Registra tu primer gasto o ingreso con el botón +."
+            accion={
+              <Button variante="secundario" icono={<Plus className="size-4" />} onClick={() => abrirAltaRapida()}>
+                Registrar movimiento
+              </Button>
+            }
+          />
+        ) : (
+          <div>
+            {datos.recentTransactions.map((mov) => (
+              <TransactionRow key={mov.id} movimiento={mov} onPulsar={editarMovimiento} />
+            ))}
+          </div>
+        )}
       </m.section>
     </m.div>
+  );
+}
+
+/** Enlace "Ver todo" de los encabezados de sección. */
+function EnlaceVerTodo({ a }: { a: string }) {
+  return (
+    <Link to={a} className="font-medium text-acento text-sm">
+      Ver todo
+    </Link>
+  );
+}
+
+/**
+ * Tarjeta lima con ingresos, gastos, el porcentaje de ingresos ya gastado y la comparación de
+ * gastos con el mes anterior.
+ */
+function ResumenMes({ datos }: { datos: Dashboard | undefined }) {
+  const ingresos = datos?.currentMonth.incomeCents ?? 0;
+  const gastos = datos?.currentMonth.expenseCents ?? 0;
+  const gastosPrevios = datos?.previousMonth.expenseCents ?? 0;
+  const porcentaje = ingresos > 0 ? Math.round((gastos / ingresos) * 100) : 0;
+  const variacion = gastosPrevios > 0 ? Math.round(((gastos - gastosPrevios) / gastosPrevios) * 100) : null;
+
+  return (
+    <section
+      className="flex flex-col gap-4 rounded-3xl bg-acento p-5 text-acento-tinta"
+      aria-label={`Resumen de ${nombreMes()}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-bold font-display">{nombreMes()}</h2>
+        <p className="font-semibold text-xs">
+          {ingresos > 0 ? `${porcentaje} % de tus ingresos gastado` : 'Sin ingresos este mes'}
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <p className="flex items-center gap-1 font-medium text-xs">
+            <ArrowDownLeft className="size-3.5" aria-hidden="true" /> Ingresos
+          </p>
+          <AnimatedMoney centavos={ingresos} className="cifras font-bold text-[22px]" />
+        </div>
+        <div>
+          <p className="flex items-center gap-1 font-medium text-xs">
+            <ArrowUpRight className="size-3.5" aria-hidden="true" /> Gastos
+          </p>
+          <AnimatedMoney centavos={gastos} className="cifras font-bold text-[22px]" />
+        </div>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-acento-tinta/15">
+        <m.div
+          className="h-full origin-left rounded-full bg-acento-tinta"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: Math.min(porcentaje, 100) / 100 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
+        />
+      </div>
+      {variacion !== null && (
+        <p className="font-medium text-xs">
+          {variacion === 0
+            ? 'Gastas lo mismo que el mes pasado'
+            : `${Math.abs(variacion)} % ${variacion > 0 ? 'más' : 'menos'} en gastos que el mes pasado`}
+        </p>
+      )}
+    </section>
   );
 }

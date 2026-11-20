@@ -1,7 +1,9 @@
 /**
- * Estructura de las pantallas autenticadas: contenido animado + barra inferior + alta rápida.
+ * Estructura de las pantallas autenticadas: contenido animado + barra inferior + hoja de
+ * movimientos + avisos.
  */
-import { QuickAddSheet } from '@/features/transactions/components/QuickAddSheet';
+import { Toaster } from '@/components/ui/Toaster';
+import { TransactionSheet } from '@/features/transactions/components/TransactionSheet';
 import { AnimatedOutlet } from './AnimatedOutlet';
 import { BottomNav } from './BottomNav';
 
@@ -15,7 +17,8 @@ export function AppShell() {
         <AnimatedOutlet />
       </main>
       <BottomNav />
-      <QuickAddSheet />
+      <TransactionSheet />
+      <Toaster />
     </div>
   );
 }

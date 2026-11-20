@@ -33,6 +33,17 @@ export function aplicarTecla(actual: string, tecla: Tecla): string {
 }
 
 /**
+ * Convierte centavos al texto que entiende el teclado (para editar un monto existente):
+ * 125000 → "1250", 1250 → "12.5", 1205 → "12.05".
+ */
+export function centavosATexto(centavos: number): string {
+  const enteros = Math.floor(centavos / 100);
+  const resto = centavos % 100;
+  if (resto === 0) return String(enteros);
+  return `${enteros}.${String(resto).padStart(2, '0').replace(/0$/, '')}`;
+}
+
+/**
  * Muestra el monto tal como se está escribiendo, con símbolo y separador de miles, pero sin
  * completar decimales: "" → "$0", "1234." → "$1,234.", "12.5" → "$12.5".
  *

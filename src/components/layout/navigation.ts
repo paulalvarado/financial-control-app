@@ -8,6 +8,8 @@ export interface SeccionNavegacion {
   ruta: string;
   etiqueta: string;
   icono: LucideIcon;
+  /** Rutas que pertenecen a esta pestaña aunque no empiecen con su ruta (secciones de "Más"). */
+  relacionadas?: string[];
 }
 
 /** Secciones principales. El botón "+" (alta rápida) va en el centro y no es una ruta. */
@@ -15,19 +17,44 @@ export const SECCIONES: readonly SeccionNavegacion[] = [
   { ruta: '/', etiqueta: 'Inicio', icono: House },
   { ruta: '/movimientos', etiqueta: 'Movimientos', icono: ArrowUpDown },
   { ruta: '/deudas', etiqueta: 'Deudas', icono: CreditCard },
-  { ruta: '/mas', etiqueta: 'Más', icono: Ellipsis },
+  {
+    ruta: '/mas',
+    etiqueta: 'Más',
+    icono: Ellipsis,
+    relacionadas: [
+      '/cuentas',
+      '/presupuestos',
+      '/recurrentes',
+      '/reportes',
+      '/por-aprobar',
+      '/notificaciones',
+      '/ajustes',
+    ],
+  },
 ];
+
+/** true si `pathname` es `ruta` o una subruta suya. */
+function coincide(pathname: string, ruta: string) {
+  return ruta === '/' ? pathname === '/' : pathname === ruta || pathname.startsWith(`${ruta}/`);
+}
+
+/**
+ * Índice de la pestaña a la que pertenece una ruta (o -1).
+ */
+export function indiceDeSeccion(pathname: string): number {
+  return SECCIONES.findIndex(
+    (s) => coincide(pathname, s.ruta) || (s.relacionadas ?? []).some((r) => coincide(pathname, r)),
+  );
+}
 
 /**
  * Posición de una ruta para calcular la dirección de la animación.
- * Las subrutas (p. ej. /deudas/4) cuentan como un nivel más profundo que su sección.
+ * Las subrutas (p. ej. /deudas/4 o /cuentas dentro de "Más") cuentan como un nivel más profundo.
  *
  * @returns Un número comparable: índice de la sección + 0.5 si es una subruta.
  */
 export function posicionDeRuta(pathname: string): number {
-  const indice = SECCIONES.findIndex((s) =>
-    s.ruta === '/' ? pathname === '/' : pathname === s.ruta || pathname.startsWith(`${s.ruta}/`),
-  );
+  const indice = indiceDeSeccion(pathname);
   if (indice === -1) return 0;
   const seccion = SECCIONES[indice];
   const esSubruta = seccion !== undefined && pathname !== seccion.ruta;

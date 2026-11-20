@@ -43,6 +43,36 @@ export const router = createBrowserRouter([
                 lazy: () => import('@/features/debts/pages/DebtsPage').then((m) => ({ Component: m.DebtsPage })),
               },
               {
+                path: 'deudas/nueva',
+                lazy: () => import('@/features/debts/pages/DebtFormPage').then((m) => ({ Component: m.DebtFormPage })),
+              },
+              {
+                path: 'deudas/:id',
+                lazy: () =>
+                  import('@/features/debts/pages/DebtDetailPage').then((m) => ({ Component: m.DebtDetailPage })),
+              },
+              {
+                path: 'deudas/:id/editar',
+                lazy: () => import('@/features/debts/pages/DebtFormPage').then((m) => ({ Component: m.DebtFormPage })),
+              },
+              {
+                path: 'cuentas',
+                lazy: () =>
+                  import('@/features/accounts/pages/AccountsPage').then((m) => ({ Component: m.AccountsPage })),
+              },
+              {
+                path: 'cuentas/:id',
+                lazy: () =>
+                  import('@/features/accounts/pages/AccountDetailPage').then((m) => ({
+                    Component: m.AccountDetailPage,
+                  })),
+              },
+              {
+                path: 'ajustes/categorias',
+                lazy: () =>
+                  import('@/features/categories/pages/CategoriesPage').then((m) => ({ Component: m.CategoriesPage })),
+              },
+              {
                 path: 'mas',
                 lazy: () => import('@/features/settings/pages/MorePage').then((m) => ({ Component: m.MorePage })),
               },

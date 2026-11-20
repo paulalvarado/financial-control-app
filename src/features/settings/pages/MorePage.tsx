@@ -11,9 +11,11 @@ import {
   PiggyBank,
   Repeat,
   Settings,
+  Tags,
   Wallet,
 } from 'lucide-react';
 import { m } from 'motion/react';
+import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { variantesElemento, variantesEscalonadas } from '@/components/motion/variants';
 import { Button } from '@/components/ui/Button';
@@ -23,18 +25,21 @@ interface OpcionMenu {
   etiqueta: string;
   descripcion: string;
   icono: LucideIcon;
+  /** Ruta de la sección; sin ruta = aún no disponible. */
+  ruta?: string;
   /** Fase del roadmap en la que se habilita (docs/10-roadmap.md). */
   fase: number;
 }
 
 /** Secciones secundarias. Se irán habilitando según el roadmap. */
 const OPCIONES: OpcionMenu[] = [
-  { etiqueta: 'Cuentas', descripcion: 'Efectivo, bancos y tarjetas', icono: Wallet, fase: 2 },
+  { etiqueta: 'Cuentas', descripcion: 'Efectivo, bancos y tarjetas', icono: Wallet, ruta: '/cuentas', fase: 2 },
+  { etiqueta: 'Categorías', descripcion: 'De gastos e ingresos', icono: Tags, ruta: '/ajustes/categorias', fase: 2 },
   { etiqueta: 'Presupuestos', descripcion: 'Límites mensuales por categoría', icono: PiggyBank, fase: 3 },
   { etiqueta: 'Recurrentes', descripcion: 'Salario, suscripciones y servicios', icono: Repeat, fase: 3 },
   { etiqueta: 'Reportes', descripcion: 'Gráficas y exportación', icono: BarChart3, fase: 4 },
   { etiqueta: 'Por aprobar', descripcion: 'Gastos detectados en Gmail', icono: MailCheck, fase: 5 },
-  { etiqueta: 'Ajustes', descripcion: 'Moneda, notificaciones y categorías', icono: Settings, fase: 2 },
+  { etiqueta: 'Ajustes', descripcion: 'Notificaciones, dispositivos y Gmail', icono: Settings, fase: 3 },
 ];
 
 /**
@@ -54,19 +59,7 @@ export function MorePage() {
       >
         {OPCIONES.map((opcion) => (
           <m.li key={opcion.etiqueta} variants={variantesElemento} className="border-borde not-last:border-b">
-            <div className="flex items-center gap-3 px-4 py-3.5" aria-disabled="true">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-superficie-2 text-apagado">
-                <opcion.icono className="size-5" aria-hidden="true" />
-              </span>
-              <div className="flex-1">
-                <p className="font-medium text-[15px]">{opcion.etiqueta}</p>
-                <p className="text-apagado text-xs">{opcion.descripcion}</p>
-              </div>
-              <span className="rounded-full bg-superficie-2 px-2 py-0.5 font-medium text-[11px] text-texto-suave">
-                Fase {opcion.fase}
-              </span>
-              <ChevronRight className="size-4 text-apagado/60" aria-hidden="true" />
-            </div>
+            <FilaMenu opcion={opcion} />
           </m.li>
         ))}
       </m.ul>
@@ -94,5 +87,41 @@ export function MorePage() {
         </Button>
       </div>
     </>
+  );
+}
+
+/**
+ * Fila del menú: enlace si la sección ya existe; si no, informativa con la fase en que llega.
+ */
+function FilaMenu({ opcion }: { opcion: OpcionMenu }) {
+  const contenido = (
+    <>
+      <span className="flex size-10 items-center justify-center rounded-xl bg-superficie-2 text-apagado">
+        <opcion.icono className="size-5" aria-hidden="true" />
+      </span>
+      <span className="flex-1">
+        <span className="block font-medium text-[15px]">{opcion.etiqueta}</span>
+        <span className="block text-apagado text-xs">{opcion.descripcion}</span>
+      </span>
+      {!opcion.ruta && (
+        <span className="rounded-full bg-superficie-2 px-2 py-0.5 font-medium text-[11px] text-texto-suave">
+          Fase {opcion.fase}
+        </span>
+      )}
+      <ChevronRight className="size-4 text-apagado/60" aria-hidden="true" />
+    </>
+  );
+
+  if (!opcion.ruta) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-3.5 opacity-60" aria-disabled="true">
+        {contenido}
+      </div>
+    );
+  }
+  return (
+    <Link to={opcion.ruta} className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-superficie-2">
+      {contenido}
+    </Link>
   );
 }

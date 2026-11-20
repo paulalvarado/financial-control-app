@@ -2,7 +2,7 @@
  * Pruebas del teclado numérico del alta rápida: construcción y formato del monto.
  */
 import { describe, expect, it } from 'vitest';
-import { aplicarTecla, formatearMontoEnEdicion, type Tecla } from './amount-input';
+import { aplicarTecla, centavosATexto, formatearMontoEnEdicion, type Tecla } from './amount-input';
 
 /** Aplica una secuencia de teclas desde un monto vacío. */
 const escribir = (...teclas: Tecla[]) => teclas.reduce(aplicarTecla, '');
@@ -38,5 +38,14 @@ describe('formatearMontoEnEdicion', () => {
     expect(formatearMontoEnEdicion('1234')).toBe('$1,234');
     expect(formatearMontoEnEdicion('1234.')).toBe('$1,234.');
     expect(formatearMontoEnEdicion('12.5')).toBe('$12.5');
+  });
+});
+
+describe('centavosATexto', () => {
+  it('convierte centavos al texto del teclado sin ceros sobrantes', () => {
+    expect(centavosATexto(125_000)).toBe('1250');
+    expect(centavosATexto(1_250)).toBe('12.5');
+    expect(centavosATexto(1_205)).toBe('12.05');
+    expect(centavosATexto(5)).toBe('0.05');
   });
 });

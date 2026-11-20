@@ -1,11 +1,13 @@
 /**
- * Hoja inferior (bottom sheet) arrastrable. Patrón principal para formularios rápidos en móvil.
+ * Hoja inferior (bottom sheet). Patrón principal para formularios rápidos en móvil.
  *
- * - Entra con spring desde abajo y se cierra arrastrando hacia abajo, tocando el fondo o con Esc.
- * - Es un diálogo modal accesible: role="dialog", aria-modal y foco inicial en la hoja.
- * - Bloquea el scroll del body mientras está abierta.
+ * - Entra con spring desde abajo; se cierra arrastrando la barra superior hacia abajo, tocando
+ *   el fondo o con Esc. El arrastre se inicia solo desde la barra para no chocar con el scroll
+ *   del contenido.
+ * - El contenido largo hace scroll dentro de la hoja (máx. 92 % de la altura visible).
+ * - Diálogo modal accesible: role="dialog", aria-modal y foco inicial en la hoja.
  */
-import { AnimatePresence, m, type PanInfo } from 'motion/react';
+import { AnimatePresence, m, type PanInfo, useDragControls } from 'motion/react';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
@@ -20,6 +22,8 @@ interface SheetProps {
   onCerrar: () => void;
   /** Título visible de la hoja (también nombra el diálogo para lectores de pantalla). */
   titulo: string;
+  /** Acción opcional junto al título (p. ej. un botón de eliminar). */
+  accionTitulo?: ReactNode;
   children: ReactNode;
   className?: string;
 }
@@ -27,11 +31,12 @@ interface SheetProps {
 /**
  * Hoja inferior modal. Se renderiza en un portal sobre `document.body`.
  */
-export function Sheet({ abierto, onCerrar, titulo, children, className }: SheetProps) {
+export function Sheet({ abierto, onCerrar, titulo, accionTitulo, children, className }: SheetProps) {
   const idTitulo = useId();
   const refHoja = useRef<HTMLDivElement>(null);
+  const controlesArrastre = useDragControls();
 
-  // Esc para cerrar, bloqueo de scroll y foco inicial mientras está abierta.
+  // Esc para cerrar, bloqueo de scroll del fondo y foco inicial mientras está abierta.
   useEffect(() => {
     if (!abierto) return;
     const alPresionar = (evento: KeyboardEvent) => evento.key === 'Escape' && onCerrar();
@@ -71,6 +76,8 @@ export function Sheet({ abierto, onCerrar, titulo, children, className }: SheetP
             aria-labelledby={idTitulo}
             tabIndex={-1}
             drag="y"
+            dragControls={controlesArrastre}
+            dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={alSoltar}
@@ -79,15 +86,24 @@ export function Sheet({ abierto, onCerrar, titulo, children, className }: SheetP
             exit={{ y: '100%' }}
             transition={resorte.hoja}
             className={cn(
-              'pb-seguro relative w-full max-w-lg rounded-t-[28px] border border-borde-fuerte border-b-0 bg-superficie px-5 pt-3 outline-none',
+              'relative flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-[28px] border border-borde-fuerte border-b-0 bg-superficie outline-none',
               className,
             )}
           >
-            <div aria-hidden="true" className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-borde-fuerte" />
-            <h2 id={idTitulo} className="mb-4 font-display font-semibold text-lg">
-              {titulo}
-            </h2>
-            {children}
+            {/* Zona de arrastre: barra + título */}
+            <div
+              className="shrink-0 cursor-grab touch-none px-5 pt-3 active:cursor-grabbing"
+              onPointerDown={(e) => controlesArrastre.start(e)}
+            >
+              <div aria-hidden="true" className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-borde-fuerte" />
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 id={idTitulo} className="font-display font-semibold text-lg">
+                  {titulo}
+                </h2>
+                {accionTitulo}
+              </div>
+            </div>
+            <div className="pb-seguro overflow-y-auto overscroll-contain px-5">{children}</div>
           </m.div>
         </div>
       )}

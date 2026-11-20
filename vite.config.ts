@@ -11,6 +11,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import paquete from './package.json' with { type: 'json' };
 
 /** Colores de la opción de diseño B · Noche (deben coincidir con src/styles/index.css). */
 const COLOR_FONDO = '#0B0D12';
@@ -19,6 +20,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
+    // Versión de la app disponible en el código (descarta la caché offline al cambiar de versión).
+    define: { __VERSION_APP__: JSON.stringify(paquete.version) },
     plugins: [
       react(),
       tailwindcss(),

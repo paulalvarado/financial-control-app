@@ -37,6 +37,50 @@ export function nombreMes(fecha = new Date()): string {
   return primeraMayuscula(new Intl.DateTimeFormat(LOCALE, { month: 'long' }).format(fecha));
 }
 
+/** Convierte `YYYY-MM-DD` a Date local (sin desfase por zona horaria). */
+export function deFechaIso(fecha: string): Date {
+  const [y, m, d] = fecha.split('-').map(Number) as [number, number, number];
+  return new Date(y, m - 1, d);
+}
+
+/**
+ * Etiqueta de un día para agrupar listas: "Hoy", "Ayer" o "Jue 18 de nov".
+ */
+export function etiquetaDia(fecha: string, ahora = new Date()): string {
+  if (fecha === hoyIso(ahora)) return 'Hoy';
+  const ayer = new Date(ahora);
+  ayer.setDate(ayer.getDate() - 1);
+  if (fecha === hoyIso(ayer)) return 'Ayer';
+  return fechaCorta(deFechaIso(fecha));
+}
+
+/**
+ * Fecha legible completa: "20 de noviembre de 2026".
+ */
+export function fechaLarga(fecha: string): string {
+  return new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }).format(deFechaIso(fecha));
+}
+
+/**
+ * Fecha compacta: "22 nov" (o "22 nov 2027" si no es del año actual).
+ */
+export function fechaCompacta(fecha: string, ahora = new Date()): string {
+  const d = deFechaIso(fecha);
+  const opciones: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+  if (d.getFullYear() !== ahora.getFullYear()) opciones.year = 'numeric';
+  return new Intl.DateTimeFormat(LOCALE, opciones).format(d).replace(/\./g, '').replace(' de ', ' ');
+}
+
+/**
+ * "en 3 días", "mañana", "hoy", "hace 2 días".
+ */
+export function relativoEnDias(dias: number): string {
+  if (dias === 0) return 'hoy';
+  if (dias === 1) return 'mañana';
+  if (dias === -1) return 'ayer';
+  return dias > 0 ? `en ${dias} días` : `hace ${-dias} días`;
+}
+
 /**
  * Saludo según la hora del día: "Buenos días" (5–11), "Buenas tardes" (12–18), "Buenas noches".
  */

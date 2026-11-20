@@ -5,11 +5,11 @@
 
 import { Plus } from 'lucide-react';
 import { m } from 'motion/react';
-import { NavLink } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
 import { useUiStore } from '@/stores/ui.store';
 import { resorte } from '../motion/variants';
-import { SECCIONES, type SeccionNavegacion } from './navigation';
+import { indiceDeSeccion, SECCIONES, type SeccionNavegacion } from './navigation';
 
 /**
  * Barra fija abajo, centrada y con ancho máximo para que en escritorio no se estire.
@@ -52,32 +52,31 @@ export function BottomNav() {
  */
 function Pestana({ seccion }: { seccion: SeccionNavegacion }) {
   const Icono = seccion.icono;
+  const { pathname } = useLocation();
+  // Activa si la ruta actual pertenece a esta sección (incluye las secciones de "Más").
+  const activa = SECCIONES[indiceDeSeccion(pathname)] === seccion;
 
   return (
-    <NavLink
+    <Link
       to={seccion.ruta}
-      end={seccion.ruta === '/'}
       aria-label={seccion.etiqueta}
+      aria-current={activa ? 'page' : undefined}
       title={seccion.etiqueta}
       className="relative flex size-12 items-center justify-center rounded-2xl"
     >
-      {({ isActive }) => (
-        <>
-          {isActive && (
-            <m.span
-              layoutId="indicador-navegacion"
-              transition={resorte.indicador}
-              className="absolute inset-0 rounded-2xl bg-acento/15"
-            />
-          )}
-          <m.span whileTap={{ scale: 0.88 }} transition={resorte.presion} className="relative">
-            <Icono
-              className={cn('size-[22px] transition-colors', isActive ? 'text-acento' : 'text-apagado')}
-              aria-hidden="true"
-            />
-          </m.span>
-        </>
+      {activa && (
+        <m.span
+          layoutId="indicador-navegacion"
+          transition={resorte.indicador}
+          className="absolute inset-0 rounded-2xl bg-acento/15"
+        />
       )}
-    </NavLink>
+      <m.span whileTap={{ scale: 0.88 }} transition={resorte.presion} className="relative">
+        <Icono
+          className={cn('size-[22px] transition-colors', activa ? 'text-acento' : 'text-apagado')}
+          aria-hidden="true"
+        />
+      </m.span>
+    </Link>
   );
 }
