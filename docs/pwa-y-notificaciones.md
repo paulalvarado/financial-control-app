@@ -27,16 +27,16 @@ En `index.html`: `apple-touch-icon`, `meta name="apple-mobile-web-app-capable"` 
 Responsabilidades:
 
 1. **Precache** de la app: `precacheAndRoute(self.__WB_MANIFEST)` y `NavigationRoute` hacia `index.html` (la app abre sin red).
-2. **Firebase Messaging en segundo plano**: `initializeApp(config)` + `getMessaging()` + `onBackgroundMessage()` desde `firebase/messaging/sw`; la configuración se toma de `import.meta.env.VITE_FIREBASE_*` (Vite la reemplaza al compilar el SW).
-3. **Mostrar la notificación** con `showNotification(title, { body, icon, badge, tag, data, actions })` a partir del payload `data`.
+2. **Evento `push`**: se atiende directamente en el SW (sin `firebase/messaging/sw`). FCM entrega `{ data, notification?, from, ... }`; se leen los `data` que envía la API. Con el SDK, si la app estaba abierta el mensaje se desviaba a la página y no se mostraba notificación del sistema (D-025).
+3. **Mostrar la notificación** siempre (app abierta o cerrada) con `showNotification(title, { body, icon, badge, tag, data, actions })` y avisar a las ventanas con `postMessage({ type: 'PUSH_RECIBIDO', datos })`.
 4. **`notificationclick`**: si `event.action` es `approve`/`reject`, llama a la API y muestra confirmación; si no, enfoca una ventana existente o abre `data.url`.
 5. **No** cachear respuestas de la API en el SW: los datos offline los maneja TanStack Query persistido en IndexedDB (evita servir datos de sesión desde caché).
 
 ## Implementación (fase 3 y 5)
 
-- `src/lib/firebase.ts`: carga diferida del SDK, `obtenerTokenPush()` con el registro del SW de la PWA y `escucharMensajes()` en primer plano.
-- `components/layout/PushListener.tsx`: si ya hay permiso, refresca el token al abrir la app y muestra los mensajes en primer plano como aviso.
-- `src/sw.ts`: `onBackgroundMessage` arma la notificación desde `data`; los gastos de Gmail llevan acciones **Sí, lo hice / No fui yo** que llaman a la API desde el SW (si falla, abre `/por-aprobar`).
+- `src/lib/firebase.ts`: carga diferida del SDK y `obtenerTokenPush()` con el registro del SW de la PWA (el SDK solo se usa en la página, para el token).
+- `components/layout/PushListener.tsx`: si ya hay permiso, refresca el token al abrir la app; al recibir `PUSH_RECIBIDO` del SW refresca notificaciones, inicio y "Por aprobar".
+- `src/sw.ts`: el evento `push` arma la notificación desde `data`; los gastos de Gmail llevan acciones **Sí, lo hice / No fui yo** que llaman a la API desde el SW (si falla, abre `/por-aprobar`).
 - Configuración pendiente (VAPID y cuenta de servicio): `docs/12-configuracion-externa.md`.
 
 ## Activar notificaciones en un dispositivo
@@ -48,7 +48,7 @@ Responsabilidades:
 5. Botón **Enviar prueba** (`POST /api/v1/push/test`).
 6. Si el permiso está `denied`, se muestran instrucciones para habilitarlo desde el navegador.
 
-En primer plano, `onMessage()` muestra un toast animado e invalida las queries relacionadas (`notifications`, `dashboard`, `approvals`).
+Con la app abierta también aparece la notificación del sistema (la muestra el SW) y la página refresca sus datos al recibir `PUSH_RECIBIDO`.
 
 ## iOS
 

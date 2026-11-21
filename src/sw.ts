@@ -5,15 +5,13 @@
  *  1. Precache de la app (HTML, JS, CSS, fuentes, iconos) para abrir sin conexión.
  *  2. Navegación SPA: cualquier ruta sirve index.html, excepto /api.
  *  3. Activar la nueva versión cuando el usuario acepta el aviso de actualización.
- *  4. Firebase Cloud Messaging en segundo plano: los mensajes llegan solo con `data` y aquí se
- *     construye la notificación (ver docs/06-notificaciones-push.md).
+ *  4. Push de Firebase Cloud Messaging: los mensajes llegan solo con `data` y aquí se construye
+ *     la notificación, con la app abierta o cerrada (ver docs/06-notificaciones-push.md).
  *  5. Al tocar una notificación, enfocar la app abierta o abrirla en la ruta indicada.
  *
  * Las respuestas de la API NO se cachean aquí: los datos offline los maneja TanStack Query.
  */
 /// <reference lib="webworker" />
-import { initializeApp } from 'firebase/app';
-import { getMessaging, onBackgroundMessage } from 'firebase/messaging/sw';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 
@@ -28,42 +26,63 @@ self.addEventListener('message', (evento) => {
   if (evento.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
-// --- Firebase Cloud Messaging -------------------------------------------------------------
+// --- Push (Firebase Cloud Messaging) ------------------------------------------------------
+//
+// El evento `push` se atiende aquí directamente, sin el SDK de Firebase en el SW. Con el SDK
+// (`onBackgroundMessage`), si la app está abierta el mensaje se entrega a la página y NO se
+// muestra notificación del sistema; además, si la página aún no escuchaba (p. ej. justo después
+// de activar el push), el mensaje se perdía. Así, la notificación se muestra siempre.
+// El token sigue obteniéndose con el SDK en la página (`src/lib/firebase.ts`).
 
-const config = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-};
+/** Datos que la API envía en cada push (ver MensajePush en la API). */
+type DatosPush = Record<string, string | undefined>;
 
-if (config.apiKey && config.projectId && config.appId) {
-  const mensajeria = getMessaging(initializeApp(config));
-
-  /**
-   * Muestra la notificación a partir de los datos del mensaje. Los gastos detectados en Gmail
-   * llevan botones "Sí / No" (Android y escritorio; iOS no muestra acciones y abre la app).
-   */
-  onBackgroundMessage(mensajeria, (mensaje) => {
-    const datos = mensaje.data ?? {};
-    const esDetectado = datos.type === 'detected_expense' && datos.entityId;
-    const opciones: NotificationOptions & { actions?: { action: string; title: string }[] } = {
-      body: datos.body,
-      icon: '/pwa-192x192.png',
-      badge: '/pwa-64x64.png',
-      tag: datos.tag,
-      data: { url: datos.url ?? '/', detectadoId: esDetectado ? datos.entityId : undefined },
-    };
-    if (esDetectado) {
-      opciones.actions = [
-        { action: 'aprobar', title: 'Sí, lo hice' },
-        { action: 'rechazar', title: 'No fui yo' },
-      ];
-    }
-    return self.registration.showNotification(datos.title ?? 'Financial Control', opciones);
-  });
+/**
+ * Extrae los datos del mensaje. FCM entrega un JSON `{ data, notification?, from, ... }`.
+ *
+ * @param contenido Contenido del evento push (puede faltar o no ser JSON).
+ */
+function leerDatosPush(contenido: PushMessageData | null): DatosPush {
+  try {
+    const mensaje = (contenido?.json() ?? {}) as { data?: DatosPush; notification?: { title?: string; body?: string } };
+    return { title: mensaje.notification?.title, body: mensaje.notification?.body, ...mensaje.data };
+  } catch {
+    return { body: contenido?.text() };
+  }
 }
+
+/**
+ * Muestra la notificación del sistema. Los gastos detectados en Gmail llevan botones
+ * "Sí / No" (Android y escritorio; iOS no muestra acciones y abre la app).
+ */
+function mostrarNotificacion(datos: DatosPush) {
+  const esDetectado = datos.type === 'detected_expense' && datos.entityId;
+  const opciones: NotificationOptions & { actions?: { action: string; title: string }[] } = {
+    body: datos.body,
+    icon: '/pwa-192x192.png',
+    badge: '/pwa-64x64.png',
+    tag: datos.tag,
+    data: { url: datos.url ?? '/', detectadoId: esDetectado ? datos.entityId : undefined },
+  };
+  if (esDetectado) {
+    opciones.actions = [
+      { action: 'aprobar', title: 'Sí, lo hice' },
+      { action: 'rechazar', title: 'No fui yo' },
+    ];
+  }
+  return self.registration.showNotification(datos.title ?? 'Financial Control', opciones);
+}
+
+/** Avisa a las ventanas abiertas para que refresquen sus datos (ver PushListener). */
+async function avisarVentanas(datos: DatosPush) {
+  const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const ventana of ventanas) ventana.postMessage({ type: 'PUSH_RECIBIDO', datos });
+}
+
+self.addEventListener('push', (evento) => {
+  const datos = leerDatosPush(evento.data);
+  evento.waitUntil(Promise.all([mostrarNotificacion(datos), avisarVentanas(datos)]));
+});
 
 /** URL base de la API (vacía = mismo origen, como en desarrollo con el proxy). */
 const URL_API = `${import.meta.env.VITE_API_URL ?? ''}/api/v1`;

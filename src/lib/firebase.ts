@@ -2,12 +2,11 @@
  * Integración con Firebase Cloud Messaging en la app (no en el service worker).
  *
  * - Pide el token del dispositivo usando el service worker de la PWA (uno solo para todo).
- * - Escucha mensajes con la app abierta (en segundo plano los maneja `src/sw.ts`).
+ * - Los mensajes los recibe y muestra `src/sw.ts` (con la app abierta o cerrada).
  * - El SDK se carga de forma diferida: no pesa en el arranque de la app.
  *
  * La configuración web de Firebase es pública por diseño (va en el bundle).
  */
-import type { MessagePayload } from 'firebase/messaging';
 
 /** Configuración web del proyecto de Firebase (variables VITE_*). */
 export const configFirebase = {
@@ -99,17 +98,4 @@ export async function obtenerTokenPush(): Promise<string> {
   const { getToken } = await import('firebase/messaging');
   const registro = await navigator.serviceWorker.ready;
   return getToken(instancia, { vapidKey: claveVapid, serviceWorkerRegistration: registro });
-}
-
-/**
- * Escucha mensajes mientras la app está abierta (en primer plano el sistema no muestra la
- * notificación: la app decide cómo avisar).
- *
- * @returns Función para dejar de escuchar.
- */
-export async function escucharMensajes(alRecibir: (datos: Record<string, string>) => void): Promise<() => void> {
-  const instancia = await mensajeria();
-  if (!instancia) return () => {};
-  const { onMessage } = await import('firebase/messaging');
-  return onMessage(instancia, (mensaje: MessagePayload) => alRecibir(mensaje.data ?? {}));
 }
