@@ -231,12 +231,12 @@ function FormularioDeuda({ deuda }: { deuda?: Deuda }) {
             <p className="font-medium text-sm">{deuda ? 'Situación al empezar a seguirla' : 'Situación de hoy'}</p>
             <div className="grid grid-cols-2 gap-3">
               <MoneyField
-                etiqueta={deuda ? 'Saldo en ese momento' : 'Saldo pendiente hoy'}
+                etiqueta={deuda ? 'Saldo de entonces' : 'Saldo de hoy'}
                 error={errors.saldoHoy?.message}
                 {...register('saldoHoy')}
               />
               <Input
-                etiqueta="Cuotas ya pagadas"
+                etiqueta="Cuotas pagadas"
                 inputMode="numeric"
                 placeholder="0"
                 error={errors.cuotasPagadas?.message}
@@ -254,8 +254,7 @@ function FormularioDeuda({ deuda }: { deuda?: Deuda }) {
             opciones={Object.entries(FRECUENCIAS).map(([valor, etiqueta]) => ({ valor, etiqueta }))}
             {...register('frequency')}
           />
-        </div>
-        <div className="grid grid-cols-3 gap-3">
+          {/* Misma rejilla de 2 columnas: los campos se acomodan solos según la frecuencia. */}
           {frecuencia === 'monthly' && (
             <Input
               etiqueta="Día de pago"

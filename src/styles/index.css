@@ -61,6 +61,18 @@
     outline-offset: 2px;
   }
 
+  /*
+   * Campos de fecha: Chrome en Android centra el valor y le agrega margen interno, así que no
+   * quedaba alineado con el resto de campos. Se alinea a la izquierda como un input normal.
+   */
+  input[type='date']::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+  }
+  input[type='date']::-webkit-datetime-edit {
+    padding: 0;
+  }
+
   ::selection {
     background-color: color-mix(in srgb, var(--color-acento) 35%, transparent);
   }
