@@ -1,5 +1,6 @@
 /**
- * Menú "Más": accesos a las secciones secundarias y cierre de sesión.
+ * Menú "Más": instalación de la app (si corresponde), accesos a las secciones secundarias y
+ * cierre de sesión.
  */
 import {
   BarChart3,
@@ -18,6 +19,7 @@ import { m } from 'motion/react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { variantesElemento, variantesEscalonadas } from '@/components/motion/variants';
+import { InstallCard } from '@/components/shared/InstallCard';
 import { Button } from '@/components/ui/Button';
 import { useCerrarSesion } from '@/features/auth/api';
 
@@ -75,6 +77,9 @@ export function MorePage() {
   return (
     <>
       <PageHeader titulo="Más" />
+      <div className="mb-4 empty:hidden">
+        <InstallCard />
+      </div>
       <m.ul
         variants={variantesEscalonadas}
         initial="inicial"

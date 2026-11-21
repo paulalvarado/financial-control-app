@@ -1,5 +1,5 @@
 /**
- * Ajustes (`/ajustes`): notificaciones push en este dispositivo, dispositivos registrados, tipos
+ * Ajustes (`/ajustes`): instalación de la app, notificaciones push en este dispositivo, dispositivos registrados, tipos
  * de aviso, recordatorio de cuotas, horario de silencio y accesos a categorías y Gmail.
  */
 import {
@@ -17,6 +17,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { InstallCard } from '@/components/shared/InstallCard';
 import { Button } from '@/components/ui/Button';
 import { Card, SectionTitle } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
@@ -25,7 +26,8 @@ import { avisar } from '@/components/ui/Toaster';
 import { descargarArchivo, useCrearRespaldo, useRespaldos } from '@/features/reports/api';
 import { cn } from '@/lib/cn';
 import { fechaCompacta, haceCuanto } from '@/lib/dates';
-import { esIos, esPwaInstalada, firebaseConfigurado, soportaPush } from '@/lib/firebase';
+import { firebaseConfigurado, soportaPush } from '@/lib/firebase';
+import { esIos, esPwaInstalada } from '@/lib/pwa-install';
 import {
   type Ajustes,
   useActivarPush,
@@ -71,6 +73,7 @@ export function SettingsPage() {
       <PageHeader titulo="Ajustes" />
 
       <div className="flex flex-col gap-8">
+        <InstallCard incluirManual />
         <SeccionPush />
 
         {a && (

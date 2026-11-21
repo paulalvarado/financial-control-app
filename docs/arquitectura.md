@@ -33,12 +33,13 @@ financial-control-app/
 │   │   ├── ui/                   # Button, Input, Sheet, Skeleton (componentes propios, ver abajo)
 │   │   ├── layout/               # AppShell, AnimatedOutlet, BottomNav, PageHeader, UpdatePrompt, navigation.ts
 │   │   ├── motion/               # variants.ts (tokens), AnimatedMoney
-│   │   └── shared/               # Logo, EmptyState, SplashScreen
+│   │   └── shared/               # Logo, EmptyState, SplashScreen, InstallCard
 │   ├── lib/
 │   │   ├── api-client.ts         # fetch con credentials + ApiError tipado
 │   │   ├── query-client.ts       # QueryClient: reintentos y 401 global → login
 │   │   ├── money.ts              # centavos ↔ texto con Intl (es-US, USD) (+ pruebas)
 │   │   ├── dates.ts              # fechaCorta, nombreMes, saludo, hoyIso
+│   │   ├── pwa-install.ts        # Oferta de instalación de la PWA, esIos, esPwaInstalada (+ pruebas)
 │   │   ├── motion-features.ts    # domMax cargado de forma diferida
 │   │   └── cn.ts                 # clsx + tailwind-merge
 │   ├── stores/ui.store.ts        # Zustand: alta rápida abierta/tipo

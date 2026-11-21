@@ -7,6 +7,7 @@
  *
  * La configuración web de Firebase es pública por diseño (va en el bundle).
  */
+import { esIos, esPwaInstalada } from './pwa-install';
 
 /** Configuración web del proyecto de Firebase (variables VITE_*). */
 export const configFirebase = {
@@ -24,21 +25,6 @@ const claveVapid = import.meta.env.VITE_FIREBASE_VAPID_KEY;
 export const firebaseConfigurado = Boolean(
   configFirebase.apiKey && configFirebase.projectId && configFirebase.appId && claveVapid,
 );
-
-/** true en iPhone/iPad (incluye iPadOS que se presenta como Mac con pantalla táctil). */
-export function esIos(): boolean {
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && 'ontouchend' in document)
-  );
-}
-
-/** true si la app se abrió instalada (pantalla de inicio), no en una pestaña del navegador. */
-export function esPwaInstalada(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
 
 /**
  * Nombre legible del dispositivo para la lista de Ajustes: "iPhone · Safari · App".

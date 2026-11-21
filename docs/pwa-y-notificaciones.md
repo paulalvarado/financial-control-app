@@ -22,6 +22,20 @@ Visión general de alertas y tipos de notificación: [docs/06-notificaciones-pus
 
 En `index.html`: `apple-touch-icon`, `meta name="apple-mobile-web-app-capable"` y `theme-color` para iOS.
 
+## Instalación en la pantalla de inicio
+
+- `src/lib/pwa-install.ts` guarda el evento `beforeinstallprompt` desde `main.tsx` (llega antes de que React monte las páginas) y evita la mini barra automática de Chrome; `useInstalacion()` expone el modo y `instalarApp()` abre el diálogo del navegador tras un toque.
+- `components/shared/InstallCard.tsx` muestra la tarjeta **Instala la app** según el modo (`modoInstalacion`, con pruebas):
+
+| Modo | Cuándo | Qué muestra | Dónde |
+|------|--------|-------------|-------|
+| `instalada` | Abierta como app (`display-mode: standalone`) o tras `appinstalled` | Nada | — |
+| `disponible` | Chrome/Edge ofreció instalarla | Botón **Instalar** | Más y Ajustes |
+| `ios` | Safari en iPhone/iPad | Pasos "Compartir → Agregar a inicio" | Más y Ajustes |
+| `manual` | Sin oferta (otro navegador, o ya instalada y abierta en pestaña) | "Menú del navegador → Instalar app" | Solo Ajustes |
+
+- En Android y escritorio el push funciona sin instalar; en iOS la instalación es obligatoria para el push.
+
 ## Service worker (`src/sw.ts`)
 
 Responsabilidades:
