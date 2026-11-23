@@ -1,6 +1,6 @@
 /**
- * Deseos (`/deseos`): lo que el usuario quiere comprar, cuánto lleva apartado para cada cosa y
- * acceso al plan de compra de cada una.
+ * Deseos (`/deseos`): lo que el usuario quiere comprar, cuánto lleva apartado para cada cosa, la
+ * cuenta de ahorro donde se junta el dinero y acceso al plan de compra de cada una.
  */
 import { Plus, Target } from 'lucide-react';
 import { m } from 'motion/react';
@@ -18,6 +18,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { cn } from '@/lib/cn';
 import { fechaCompacta } from '@/lib/dates';
 import { type Deseo, PRIORIDADES, useDeseos } from '../api';
+import { SavingsAccountCard } from '../components/SavingsAccount';
 import { WishFormSheet } from '../components/WishFormSheet';
 
 const VISTAS = [
@@ -77,6 +78,12 @@ export function WishesPage() {
                 de <Money centavos={total} className="font-medium text-texto-suave" /> entre{' '}
                 {activos.length === 1 ? '1 deseo' : `${activos.length} deseos`}
               </p>
+            </m.div>
+          )}
+
+          {vista === 'activos' && (
+            <m.div variants={variantesElemento} className="mb-1">
+              <SavingsAccountCard />
             </m.div>
           )}
 

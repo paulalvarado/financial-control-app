@@ -1,6 +1,6 @@
 /**
- * Tipos y hooks de datos de deseos (`/wishes`): lista, detalle con aportes, capacidad de ahorro,
- * plan de compra por frecuencia y registro de la compra.
+ * Tipos y hooks de datos de deseos (`/wishes`): lista, detalle con aportes, cuenta de ahorro,
+ * capacidad de ahorro, plan de compra por frecuencia y registro de la compra.
  */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
@@ -13,13 +13,28 @@ export type PrioridadDeseo = 'high' | 'medium' | 'low';
 /** Etiquetas de prioridad, de mayor a menor. */
 export const PRIORIDADES: Record<PrioridadDeseo, string> = { high: 'Alta', medium: 'Media', low: 'Baja' };
 
-/** Dinero apartado para un deseo (no mueve dinero entre cuentas). */
+/**
+ * Dinero apartado para un deseo. Si salió de otra cuenta, `transactionId` es la transferencia a
+ * la cuenta de ahorro y `fromAccountName` la cuenta de origen.
+ */
 export interface AporteDeseo {
   id: number;
   wishId: number;
   date: string;
   amountCents: number;
   notes: string | null;
+  transactionId: number | null;
+  fromAccountId: number | null;
+  fromAccountName: string | null;
+}
+
+/** Cuenta donde se junta el dinero de los deseos, con lo apartado y lo libre. */
+export interface ResumenAhorro {
+  account: { id: number; name: string; type: string; balanceCents: number } | null;
+  /** Σ aportes de los deseos activos. */
+  reservedCents: number;
+  /** Saldo − apartado (negativo si se usó lo ahorrado en otra cosa); null sin cuenta. */
+  freeCents: number | null;
 }
 
 /** Deseo con lo ahorrado calculado por la API. */
@@ -166,28 +181,39 @@ export function useEliminarDeseo() {
   });
 }
 
-/** Aparta dinero para un deseo. */
-export function useAgregarAporte(idDeseo: number) {
+/** Cuenta de ahorro de los deseos y lo apartado. */
+export function useResumenAhorro() {
+  return useQuery({ queryKey: claves.ahorroDeseos, queryFn: () => api.get<ResumenAhorro>('/wishes/savings') });
+}
+
+/** Elige (o quita, con null) la cuenta de ahorro de los deseos. */
+export function useElegirCuentaAhorro() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (datos: { amountCents: number; date: string; notes?: string | null }) =>
-      api.post<Deseo>(`/wishes/${idDeseo}/contributions`, datos),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: claves.deseos });
-      queryClient.invalidateQueries({ queryKey: claves.dashboard });
-    },
+    mutationFn: (accountId: number | null) => api.put<ResumenAhorro>('/wishes/savings', { accountId }),
+    onSuccess: (resumen) => queryClient.setQueryData(claves.ahorroDeseos, resumen),
   });
 }
 
-/** Quita un aporte. */
+/**
+ * Aparta dinero para un deseo. Con `fromAccountId` distinta de la cuenta de ahorro se crea la
+ * transferencia: cambian saldos y movimientos, así que se invalidan todas las finanzas.
+ */
+export function useAgregarAporte(idDeseo: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (datos: { amountCents: number; date: string; notes?: string | null; fromAccountId?: number }) =>
+      api.post<Deseo>(`/wishes/${idDeseo}/contributions`, datos),
+    onSuccess: () => invalidarFinanzas(queryClient),
+  });
+}
+
+/** Quita un aporte (y anula su transferencia a la cuenta de ahorro, si la tuvo). */
 export function useEliminarAporte(idDeseo: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (idAporte: number) => api.delete<Deseo>(`/wishes/${idDeseo}/contributions/${idAporte}`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: claves.deseos });
-      queryClient.invalidateQueries({ queryKey: claves.dashboard });
-    },
+    onSuccess: () => invalidarFinanzas(queryClient),
   });
 }
 

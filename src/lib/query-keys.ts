@@ -23,6 +23,7 @@ export const claves = {
   porAprobar: ['detected-expenses'] as const,
   deseos: ['wishes'] as const,
   deseo: (id: number) => ['wishes', id] as const,
+  ahorroDeseos: ['wishes', 'savings'] as const,
 };
 
 /**
@@ -37,7 +38,7 @@ export function invalidarFinanzas(queryClient: QueryClient) {
     claves.presupuestos,
     claves.reportes,
     claves.categorias,
-    // Lo ahorrado no depende de movimientos, pero la capacidad de ahorro y las compras sí.
+    // Incluye el saldo de la cuenta de ahorro, la capacidad de ahorro y las compras.
     claves.deseos,
   ]) {
     queryClient.invalidateQueries({ queryKey: clave });

@@ -19,7 +19,7 @@ import { ApiError } from '@/lib/api-client';
 import { hoyIso } from '@/lib/dates';
 import { textoACentavos } from '@/lib/money';
 import { useUiStore } from '@/stores/ui.store';
-import { type DatosCompra, type Deseo, useComprarDeseo } from '../api';
+import { type DatosCompra, type Deseo, useComprarDeseo, useResumenAhorro } from '../api';
 import { esTasaValida, FRECUENCIAS_PLAN, type FrecuenciaPlan, porcentajeABp } from '../lib/frequency';
 
 type ModoCompra = DatosCompra['mode'];
@@ -56,6 +56,9 @@ export function PurchaseSheet({ abierto, onCerrar, deseo, cuotasSugeridas }: Pur
   const cuentas = useCuentas();
   const categorias = useCategorias();
   const ultimaCuentaId = useUiStore((s) => s.ultimaCuentaId);
+  const ahorro = useResumenAhorro();
+  // Lo ahorrado está en la cuenta de ahorro: se propone pagar desde ahí.
+  const cuentaAhorroId = ahorro.data?.account?.id;
 
   const [modo, setModo] = useState<ModoCompra>('cash');
   const [fecha, setFecha] = useState(hoyIso());
@@ -80,7 +83,7 @@ export function PurchaseSheet({ abierto, onCerrar, deseo, cuotasSugeridas }: Pur
     setModo(sugeridas && !deseo.annualInterestRateBp ? 'installments' : 'cash');
     setFecha(hoyIso());
     setPrecio(centavosATexto(deseo.priceCents));
-    setCuentaId(String(ultimaCuentaId ?? cuentas.data?.[0]?.id ?? ''));
+    setCuentaId(String(cuentaAhorroId ?? ultimaCuentaId ?? cuentas.data?.[0]?.id ?? ''));
     setCategoriaId(String(deseo.categoryId ?? otrosGastos?.id ?? ''));
     setFrecuencia((sugeridas?.frequency as FrecuenciaCuotas | undefined) ?? 'monthly');
     setNumeroCuotas(sugeridas ? String(sugeridas.count) : '');
@@ -90,7 +93,7 @@ export function PurchaseSheet({ abierto, onCerrar, deseo, cuotasSugeridas }: Pur
     setPrima(deseo.savedCents > 0 && deseo.savedCents < deseo.priceCents ? centavosATexto(deseo.savedCents) : '');
     setTienda('');
     setError(null);
-  }, [abierto, deseo, cuotasSugeridas, ultimaCuentaId, cuentas.data, otrosGastos?.id]);
+  }, [abierto, deseo, cuotasSugeridas, cuentaAhorroId, ultimaCuentaId, cuentas.data, otrosGastos?.id]);
 
   const centavosPrima = textoACentavos(prima || '0') ?? 0;
 

@@ -24,7 +24,15 @@ import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { avisar } from '@/components/ui/Toaster';
 import { fechaLarga } from '@/lib/dates';
-import { type OpcionPlan, PRIORIDADES, useDeseo, useEliminarAporte, useEliminarDeseo, useGuardarDeseo } from '../api';
+import {
+  type AporteDeseo,
+  type OpcionPlan,
+  PRIORIDADES,
+  useDeseo,
+  useEliminarAporte,
+  useEliminarDeseo,
+  useGuardarDeseo,
+} from '../api';
 import { ContributionSheet } from '../components/ContributionSheet';
 import { PurchaseSheet } from '../components/PurchaseSheet';
 import { WishFormSheet } from '../components/WishFormSheet';
@@ -44,7 +52,7 @@ export function WishDetailPage() {
   const [apartando, setApartando] = useState(false);
   const [comprando, setComprando] = useState(false);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
-  const [aporteAQuitar, setAporteAQuitar] = useState<number | null>(null);
+  const [aporteAQuitar, setAporteAQuitar] = useState<AporteDeseo | null>(null);
   const [opcion, setOpcion] = useState<OpcionPlan | null>(null);
   const [opcionCuotas, setOpcionCuotas] = useState<OpcionPlan | null>(null);
   // Estable para que el plan no vuelva a avisar en cada render.
@@ -184,7 +192,7 @@ export function WishDetailPage() {
         <SectionTitle>Aportes</SectionTitle>
         {(d.contributions ?? []).length === 0 ? (
           <p className="py-3 text-apagado text-sm">
-            Aún no has apartado dinero. Cada vez que separes algo, anótalo con “Apartar”.
+            Aún no has apartado dinero. Cada vez que separes algo, regístralo con “Apartar”.
           </p>
         ) : (
           <ul>
@@ -192,14 +200,20 @@ export function WishDetailPage() {
               <li key={aporte.id} className="flex items-center gap-3 border-borde border-b py-3 last:border-0">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-sm">{fechaLarga(aporte.date)}</p>
-                  {aporte.notes && <p className="truncate text-apagado text-xs">{aporte.notes}</p>}
+                  {(aporte.fromAccountName || aporte.notes) && (
+                    <p className="truncate text-apagado text-xs">
+                      {[aporte.fromAccountName && `Desde ${aporte.fromAccountName}`, aporte.notes]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <Money centavos={aporte.amountCents} tono="ingreso" />
                 {activo && (
                   <button
                     type="button"
                     aria-label={`Quitar aporte del ${fechaLarga(aporte.date)}`}
-                    onClick={() => setAporteAQuitar(aporte.id)}
+                    onClick={() => setAporteAQuitar(aporte)}
                     className="flex size-9 items-center justify-center rounded-lg text-apagado hover:text-peligro-suave"
                   >
                     <Trash2 className="size-4" />
@@ -245,7 +259,7 @@ export function WishDetailPage() {
         onCerrar={() => setAporteAQuitar(null)}
         onConfirmar={() =>
           aporteAQuitar &&
-          eliminarAporte.mutate(aporteAQuitar, {
+          eliminarAporte.mutate(aporteAQuitar.id, {
             onSuccess: () => {
               setAporteAQuitar(null);
               avisar({ mensaje: 'Aporte quitado' });
@@ -253,7 +267,11 @@ export function WishDetailPage() {
           })
         }
         titulo="¿Quitar este aporte?"
-        descripcion="Baja lo que llevas apartado. No mueve dinero de tus cuentas."
+        descripcion={
+          aporteAQuitar?.fromAccountName
+            ? `Baja lo que llevas apartado y el dinero vuelve a ${aporteAQuitar.fromAccountName}.`
+            : 'Baja lo que llevas apartado. No mueve dinero de tus cuentas.'
+        }
         etiquetaConfirmar="Quitar"
         peligro
         cargando={eliminarAporte.isPending}
