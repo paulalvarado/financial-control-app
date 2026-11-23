@@ -64,10 +64,11 @@ Las URLs visibles están en español; el código y la API siguen en inglés.
 | `/login` | Login (pública) |
 | `/` | Inicio: patrimonio, mes, próximos pagos, presupuestos en riesgo, pendientes de Gmail, últimos movimientos |
 | `/movimientos` | Historial por día con búsqueda y filtro por tipo (tocar = editar) |
-| `/cuentas` · `/cuentas/:id` | Cuentas con saldo; detalle con ajuste de saldo, archivar y movimientos |
+| `/cuentas` · `/cuentas/:id` | Cuentas con saldo; detalle con ajuste de saldo, archivar, movimientos y, para efectivo, conteo por billetes y monedas, retiro y depósito |
 | `/deudas` · `/deudas/nueva` · `/deudas/:id` · `/deudas/:id/editar` | Deudas (debo / me deben), alta nueva o existente, detalle con proyección, simulación y pagos |
 | `/presupuestos` | Límites mensuales por categoría |
-| `/recurrentes` | Ingresos y gastos fijos (registrar, saltar, pausar) |
+| `/deseos` · `/deseos/:id` | Deseos: lista con lo apartado; detalle con plan (contado o cuotas por día, semana, quincena o mes), aportes y registro de la compra |
+| `/recurrentes` | Ingresos y gastos fijos (registrar con monto y fecha, saltar, pausar). `?confirmar=<id>` abre la regla directamente (desde la tarjeta "¿Ya te llegó tu salario?" del inicio, `features/recurring/components/IncomeToConfirm.tsx`) |
 | `/reportes` | Gráficas y exportación CSV |
 | `/notificaciones` | Centro de notificaciones |
 | `/por-aprobar` | Gastos detectados en Gmail (deslizar para decidir) |

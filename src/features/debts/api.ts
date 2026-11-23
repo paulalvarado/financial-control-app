@@ -7,7 +7,8 @@ import { claves, invalidarFinanzas } from '@/lib/query-keys';
 
 export type DireccionDeuda = 'i_owe' | 'owed_to_me';
 export type TipoDeuda = 'loan' | 'credit_card' | 'personal' | 'mortgage' | 'other';
-export type FrecuenciaDeuda = 'weekly' | 'biweekly' | 'monthly' | 'single';
+/** `biweekly` = cada 14 días; `semimonthly` = quincenal (días 15 y fin de mes). */
+export type FrecuenciaDeuda = 'weekly' | 'biweekly' | 'semimonthly' | 'monthly' | 'single';
 export type EstadoDeuda = 'active' | 'paid' | 'cancelled';
 
 export const TIPOS_DEUDA: Record<TipoDeuda, string> = {
@@ -20,7 +21,8 @@ export const TIPOS_DEUDA: Record<TipoDeuda, string> = {
 
 export const FRECUENCIAS: Record<FrecuenciaDeuda, string> = {
   monthly: 'Mensual',
-  biweekly: 'Quincenal',
+  semimonthly: 'Quincenal',
+  biweekly: 'Cada 2 semanas',
   weekly: 'Semanal',
   single: 'Pago único',
 };

@@ -17,6 +17,19 @@ export interface ProximoPago {
   direction: 'out' | 'in';
 }
 
+/** Ingreso recurrente (salario) que ya pudo haber llegado y espera confirmación. */
+export interface IngresoPorConfirmar {
+  id: number;
+  name: string;
+  amountCents: number;
+  accountName: string;
+  expectedDate: string;
+  windowStart: string;
+  /** Días hasta la fecha programada (negativo si ya pasó). */
+  daysLeft: number;
+  mode: 'remind' | 'auto';
+}
+
 /** Presupuesto que superó el 80 % (fase 3). */
 export interface PresupuestoEnRiesgo {
   id: number;
@@ -28,18 +41,29 @@ export interface PresupuestoEnRiesgo {
   percent: number;
 }
 
+/** Resumen de deseos: cuántos hay activos y el más importante con su avance. */
+export interface ResumenDeseos {
+  activeCount: number;
+  top: { id: number; name: string; priceCents: number; savedCents: number; percentSaved: number } | null;
+}
+
 export interface Dashboard {
   month: string;
   today: string;
   netWorthCents: number;
+  /** Efectivo en la mano: suma de las cuentas de tipo efectivo. */
+  cashCents: number;
   currentMonth: { incomeCents: number; expenseCents: number };
   previousMonth: { incomeCents: number; expenseCents: number };
   debts: { iOweCents: number; owedToMeCents: number; activeCount: number };
   upcomingPayments: ProximoPago[];
+  /** Ingresos por confirmar (salario que puede llegar antes de su fecha). */
+  incomeToConfirm?: IngresoPorConfirmar[];
   recentTransactions: Movimiento[];
   budgetsAtRisk: PresupuestoEnRiesgo[];
   pendingApprovals: number;
   unreadNotifications?: number;
+  wishes?: ResumenDeseos;
 }
 
 /** Resumen del mes actual para la pantalla de inicio. */

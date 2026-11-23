@@ -1,8 +1,19 @@
 /**
  * Detalle de una cuenta: saldo, acciones (editar, ajustar saldo, archivar, eliminar) y sus
- * movimientos.
+ * movimientos. En cuentas de efectivo se agregan el conteo por billetes y monedas, el retiro desde
+ * el banco y el depósito; en las demás, el retiro de efectivo.
  */
-import { Archive, ArchiveRestore, ChevronLeft, Pencil, Scale, Trash2 } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Banknote,
+  ChevronLeft,
+  Pencil,
+  Scale,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { AnimatedMoney } from '@/components/motion/AnimatedMoney';
@@ -18,6 +29,8 @@ import { ApiError } from '@/lib/api-client';
 import { formatearDinero, textoACentavos } from '@/lib/money';
 import { TIPOS_CUENTA, useAjustarSaldo, useCuenta, useEliminarCuenta, useGuardarCuenta } from '../api';
 import { AccountFormSheet } from '../components/AccountFormSheet';
+import { CashCountSheet } from '../components/CashCountSheet';
+import { CashMovementSheet, type ModoEfectivo } from '../components/CashMovementSheet';
 
 /**
  * Página de detalle (`/cuentas/:id`).
@@ -31,10 +44,22 @@ export function AccountDetailPage() {
   const [editando, setEditando] = useState(false);
   const [ajustando, setAjustando] = useState(false);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [contando, setContando] = useState(false);
+  // El modo se conserva al cerrar para que el título no cambie durante la animación de salida.
+  const [modoEfectivo, setModoEfectivo] = useState<ModoEfectivo>('retiro');
+  const [moviendoEfectivo, setMoviendoEfectivo] = useState(false);
+  /** Abre la hoja de retiro o depósito. */
+  const abrirEfectivo = (modo: ModoEfectivo) => {
+    setModoEfectivo(modo);
+    setMoviendoEfectivo(true);
+  };
 
   if (cuenta.isPending) return <ListSkeleton filas={4} />;
   if (cuenta.isError) return <ErrorState mensaje={cuenta.error.message} onReintentar={() => cuenta.refetch()} />;
   const c = cuenta.data;
+  const esEfectivo = c.type === 'cash';
+  // Cualquier cuenta activa puede mover efectivo (las tarjetas, como avance de efectivo).
+  const puedeMoverEfectivo = !c.archived;
 
   /** Archiva o reactiva la cuenta. */
   const alternarArchivo = () =>
@@ -80,7 +105,56 @@ export function AccountDetailPage() {
         />
       </header>
 
-      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1">
+      {puedeMoverEfectivo && (
+        <div className="mb-3 grid grid-cols-2 gap-2">
+          {esEfectivo ? (
+            <>
+              <Button
+                icono={<Banknote className="size-4" />}
+                className="col-span-2"
+                tamano="lg"
+                onClick={() => setContando(true)}
+              >
+                Contar efectivo
+              </Button>
+              <Button
+                variante="secundario"
+                icono={<ArrowDownToLine className="size-4" />}
+                onClick={() => abrirEfectivo('retiro')}
+              >
+                Retirar
+              </Button>
+              <Button
+                variante="secundario"
+                icono={<ArrowUpFromLine className="size-4" />}
+                onClick={() => abrirEfectivo('deposito')}
+              >
+                Depositar
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variante="secundario"
+                icono={<ArrowDownToLine className="size-4" />}
+                onClick={() => abrirEfectivo('retiro')}
+              >
+                Retirar efectivo
+              </Button>
+              <Button
+                variante="secundario"
+                icono={<ArrowUpFromLine className="size-4" />}
+                onClick={() => abrirEfectivo('deposito')}
+              >
+                Depositar efectivo
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Los botones no se encogen: la fila se desplaza de lado en lugar de partir las etiquetas. */}
+      <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 pb-1 [&>*]:shrink-0">
         <Button variante="secundario" icono={<Pencil className="size-4" />} onClick={() => setEditando(true)}>
           Editar
         </Button>
@@ -105,6 +179,13 @@ export function AccountDetailPage() {
       </div>
 
       <AccountFormSheet abierto={editando} onCerrar={() => setEditando(false)} cuenta={c} />
+      {esEfectivo && <CashCountSheet abierto={contando} onCerrar={() => setContando(false)} cuenta={c} />}
+      <CashMovementSheet
+        abierto={moviendoEfectivo}
+        onCerrar={() => setMoviendoEfectivo(false)}
+        modo={modoEfectivo}
+        cuenta={c}
+      />
       <AjusteSaldoSheet
         abierto={ajustando}
         onCerrar={() => setAjustando(false)}

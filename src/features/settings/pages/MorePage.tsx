@@ -13,6 +13,7 @@ import {
   Repeat,
   Settings,
   Tags,
+  Target,
   Wallet,
 } from 'lucide-react';
 import { m } from 'motion/react';
@@ -36,6 +37,13 @@ interface OpcionMenu {
 /** Secciones secundarias. Se irán habilitando según el roadmap. */
 const OPCIONES: OpcionMenu[] = [
   { etiqueta: 'Cuentas', descripcion: 'Efectivo, bancos y tarjetas', icono: Wallet, ruta: '/cuentas', fase: 2 },
+  {
+    etiqueta: 'Deseos',
+    descripcion: 'Lo que quieres comprar: ahorro o cuotas',
+    icono: Target,
+    ruta: '/deseos',
+    fase: 6,
+  },
   { etiqueta: 'Categorías', descripcion: 'De gastos e ingresos', icono: Tags, ruta: '/ajustes/categorias', fase: 2 },
   {
     etiqueta: 'Presupuestos',

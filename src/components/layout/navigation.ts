@@ -23,6 +23,7 @@ export const SECCIONES: readonly SeccionNavegacion[] = [
     icono: Ellipsis,
     relacionadas: [
       '/cuentas',
+      '/deseos',
       '/presupuestos',
       '/recurrentes',
       '/reportes',

@@ -5,12 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { claves, invalidarFinanzas } from '@/lib/query-keys';
 
-export type FrecuenciaRecurrente = 'weekly' | 'biweekly' | 'monthly' | 'yearly';
+/** `biweekly` = cada 14 días; `semimonthly` = quincenal (días 15 y fin de mes). */
+export type FrecuenciaRecurrente = 'weekly' | 'biweekly' | 'semimonthly' | 'monthly' | 'yearly';
 export type ModoRecurrente = 'remind' | 'auto';
 
 export const FRECUENCIAS_RECURRENTE: Record<FrecuenciaRecurrente, string> = {
   monthly: 'Mensual',
-  biweekly: 'Quincenal',
+  semimonthly: 'Quincenal',
+  biweekly: 'Cada 2 semanas',
   weekly: 'Semanal',
   yearly: 'Anual',
 };
@@ -30,6 +32,8 @@ export interface Recurrente {
   dayOfMonth: number | null;
   nextDate: string;
   mode: ModoRecurrente;
+  /** Hasta cuántos días antes de `nextDate` puede llegar (0 = llega en su fecha). */
+  earlyDays: number;
   active: boolean;
   notes: string | null;
 }
@@ -44,6 +48,7 @@ export interface DatosRecurrente {
   nextDate: string;
   dayOfMonth?: number | null;
   mode: ModoRecurrente;
+  earlyDays?: number;
   active?: boolean;
 }
 
@@ -77,12 +82,18 @@ export function useEliminarRecurrente() {
   return useMutation({ mutationFn: (id: number) => api.delete(`/recurring/${id}`), onSuccess: invalidar });
 }
 
-/** Registra la ocurrencia pendiente (opcionalmente con otro monto). */
+/**
+ * Registra (confirma) la ocurrencia pendiente, opcionalmente con otro monto o fecha. Sin fecha,
+ * la API usa hoy si llegó antes de su fecha, o la fecha programada.
+ */
 export function useRegistrarOcurrencia() {
   const invalidar = useInvalidar();
   return useMutation({
-    mutationFn: ({ id, amountCents }: { id: number; amountCents?: number }) =>
-      api.post(`/recurring/${id}/register`, amountCents ? { amountCents } : {}),
+    mutationFn: ({ id, amountCents, date }: { id: number; amountCents?: number; date?: string }) =>
+      api.post(`/recurring/${id}/register`, {
+        ...(amountCents ? { amountCents } : {}),
+        ...(date ? { date } : {}),
+      }),
     onSuccess: invalidar,
   });
 }

@@ -1,6 +1,6 @@
 /**
  * Claves de TanStack Query centralizadas e invalidación conjunta de los datos financieros.
- * Un movimiento afecta saldos, dashboard, deudas y reportes: tras cualquier escritura se
+ * Un movimiento afecta saldos, dashboard, deudas, reportes y planes de deseos: tras cualquier escritura se
  * invalidan todos juntos para que la interfaz quede coherente.
  */
 import type { QueryClient } from '@tanstack/react-query';
@@ -21,6 +21,8 @@ export const claves = {
   reportes: ['reports'] as const,
   gmail: ['gmail'] as const,
   porAprobar: ['detected-expenses'] as const,
+  deseos: ['wishes'] as const,
+  deseo: (id: number) => ['wishes', id] as const,
 };
 
 /**
@@ -35,6 +37,8 @@ export function invalidarFinanzas(queryClient: QueryClient) {
     claves.presupuestos,
     claves.reportes,
     claves.categorias,
+    // Lo ahorrado no depende de movimientos, pero la capacidad de ahorro y las compras sí.
+    claves.deseos,
   ]) {
     queryClient.invalidateQueries({ queryKey: clave });
   }

@@ -73,6 +73,15 @@ export const router = createBrowserRouter([
                   import('@/features/categories/pages/CategoriesPage').then((m) => ({ Component: m.CategoriesPage })),
               },
               {
+                path: 'deseos',
+                lazy: () => import('@/features/wishes/pages/WishesPage').then((m) => ({ Component: m.WishesPage })),
+              },
+              {
+                path: 'deseos/:id',
+                lazy: () =>
+                  import('@/features/wishes/pages/WishDetailPage').then((m) => ({ Component: m.WishDetailPage })),
+              },
+              {
                 path: 'presupuestos',
                 lazy: () => import('@/features/budgets/pages/BudgetsPage').then((m) => ({ Component: m.BudgetsPage })),
               },

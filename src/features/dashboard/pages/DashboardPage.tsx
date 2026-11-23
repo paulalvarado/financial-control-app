@@ -3,7 +3,18 @@
  * ¿qué tengo que pagar pronto? Los datos vienen de `GET /dashboard`.
  */
 
-import { ArrowDownLeft, ArrowUpRight, Bell, CalendarClock, ChevronRight, MailCheck, Plus, Receipt } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Banknote,
+  Bell,
+  CalendarClock,
+  ChevronRight,
+  MailCheck,
+  Plus,
+  Receipt,
+  Target,
+} from 'lucide-react';
 import { m } from 'motion/react';
 import { Link } from 'react-router';
 import { AnimatedMoney } from '@/components/motion/AnimatedMoney';
@@ -17,6 +28,7 @@ import { SectionTitle } from '@/components/ui/Card';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useSesion } from '@/features/auth/api';
+import { IncomeToConfirm } from '@/features/recurring/components/IncomeToConfirm';
 import { TransactionRow } from '@/features/transactions/components/TransactionRow';
 import { cn } from '@/lib/cn';
 import { fechaCompacta, fechaCorta, nombreMes, relativoEnDias, saludo } from '@/lib/dates';
@@ -73,19 +85,32 @@ export function DashboardPage() {
         ) : (
           <Skeleton className="mt-2 h-11 w-52" />
         )}
-        {datos && (datos.debts.iOweCents > 0 || datos.debts.owedToMeCents > 0) && (
-          <Link
-            to="/deudas"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-superficie-2 px-3 py-1.5 font-medium text-texto-suave text-xs"
-          >
-            Debes <Money centavos={datos.debts.iOweCents} className="text-gasto" />
-            {datos.debts.owedToMeCents > 0 && (
-              <>
-                · Te deben <Money centavos={datos.debts.owedToMeCents} className="text-acento" />
-              </>
+        {datos && (datos.cashCents !== 0 || datos.debts.iOweCents > 0 || datos.debts.owedToMeCents > 0) && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {datos.cashCents !== 0 && (
+              <Link
+                to="/cuentas"
+                className="inline-flex items-center gap-1.5 rounded-full bg-superficie-2 px-3 py-1.5 font-medium text-texto-suave text-xs"
+              >
+                <Banknote className="size-3.5" aria-hidden="true" />
+                En efectivo <Money centavos={datos.cashCents} className="text-texto" />
+              </Link>
             )}
-            <ChevronRight className="size-3.5" aria-hidden="true" />
-          </Link>
+            {(datos.debts.iOweCents > 0 || datos.debts.owedToMeCents > 0) && (
+              <Link
+                to="/deudas"
+                className="inline-flex items-center gap-1.5 rounded-full bg-superficie-2 px-3 py-1.5 font-medium text-texto-suave text-xs"
+              >
+                Debes <Money centavos={datos.debts.iOweCents} className="text-gasto" />
+                {datos.debts.owedToMeCents > 0 && (
+                  <>
+                    · Te deben <Money centavos={datos.debts.owedToMeCents} className="text-acento" />
+                  </>
+                )}
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         )}
       </m.section>
 
@@ -93,6 +118,13 @@ export function DashboardPage() {
       <m.div variants={variantesElemento}>
         <ResumenMes datos={datos} />
       </m.div>
+
+      {/* Salario u otros ingresos que ya pueden haber llegado: se confirman con un toque */}
+      {!!datos?.incomeToConfirm?.length && (
+        <m.div variants={variantesElemento}>
+          <IncomeToConfirm ingresos={datos.incomeToConfirm} />
+        </m.div>
+      )}
 
       {/* Gastos detectados por aprobar (fase 5) */}
       {!!datos?.pendingApprovals && (
@@ -173,6 +205,39 @@ export function DashboardPage() {
               </div>
             </div>
           ))}
+        </m.section>
+      )}
+
+      {/* Deseo principal: el de mayor prioridad y su avance */}
+      {datos?.wishes?.top && (
+        <m.section variants={variantesElemento} className="flex flex-col gap-3">
+          <SectionTitle accion={<EnlaceVerTodo a="/deseos" />}>Tus deseos</SectionTitle>
+          <Link
+            to={`/deseos/${datos.wishes.top.id}`}
+            className="flex items-center gap-3 rounded-[18px] border border-borde bg-superficie px-4 py-3.5"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-superficie-2 text-texto-suave">
+              <Target className="size-5" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex justify-between gap-2 text-sm">
+                <span className="truncate font-medium">{datos.wishes.top.name}</span>
+                <span className="cifras shrink-0 font-semibold text-texto-suave">
+                  {datos.wishes.top.percentSaved} %
+                </span>
+              </div>
+              <ProgressBar
+                porcentaje={datos.wishes.top.percentSaved}
+                etiqueta={`Ahorrado para ${datos.wishes.top.name}`}
+              />
+              <p className="text-apagado text-xs">
+                <Money centavos={datos.wishes.top.savedCents} className="font-medium text-texto-suave" /> de{' '}
+                <Money centavos={datos.wishes.top.priceCents} className="font-medium" />
+                {datos.wishes.activeCount > 1 &&
+                  ` · ${datos.wishes.activeCount - 1} ${datos.wishes.activeCount === 2 ? 'deseo' : 'deseos'} más`}
+              </p>
+            </div>
+          </Link>
         </m.section>
       )}
 

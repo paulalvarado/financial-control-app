@@ -75,6 +75,29 @@ export function useEliminarCuenta() {
   });
 }
 
+/** Datos de un retiro (banco → efectivo) o depósito (efectivo → banco). */
+export interface DatosMovimientoEfectivo {
+  fromAccountId: number;
+  toAccountId: number;
+  amountCents: number;
+  /** Comisión del banco o del cajero (0 si no hubo). */
+  feeCents: number;
+  date: string;
+  notes?: string | null;
+}
+
+/**
+ * Registra un retiro o depósito de efectivo: la API crea la transferencia y, si hubo comisión,
+ * su gasto en "Comisiones bancarias".
+ */
+export function useMovimientoEfectivo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (datos: DatosMovimientoEfectivo) => api.post('/transactions/cash', datos),
+    onSuccess: () => invalidarFinanzas(queryClient),
+  });
+}
+
 /** Ajusta la cuenta a su saldo real. */
 export function useAjustarSaldo() {
   const queryClient = useQueryClient();

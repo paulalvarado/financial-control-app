@@ -1,12 +1,15 @@
 /**
  * Recurrentes (`/recurrentes`): salario, suscripciones y servicios. Cada regla puede solo
- * recordar (y registrarse con un toque) o registrarse sola en su fecha.
+ * recordar (y registrarse con un toque) o registrarse sola en su fecha. Un ingreso puede llegar
+ * unos días antes (salario del 15 que cae el 13): se confirma ese día con la fecha real.
+ *
+ * `?confirmar=<id>` abre directamente la regla (lo usa la tarjeta "¿Ya te llegó?" del inicio).
  */
 
 import { ChevronLeft, Plus, Repeat } from 'lucide-react';
 import { m } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { variantesElemento, variantesEscalonadas } from '@/components/motion/variants';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
@@ -45,6 +48,20 @@ function diasHasta(fecha: string) {
   return Math.round((deFechaIso(fecha).getTime() - deFechaIso(hoyIso()).getTime()) / 86_400_000);
 }
 
+/** Resta días a una fecha `YYYY-MM-DD`. */
+function restarDias(fecha: string, dias: number) {
+  const d = deFechaIso(fecha);
+  d.setDate(d.getDate() - dias);
+  return hoyIso(d);
+}
+
+/** Opciones de "Puede llegar antes" (días antes de su fecha). */
+const OPCIONES_ANTICIPO = [
+  { valor: '0', etiqueta: 'No, llega en su fecha' },
+  { valor: '1', etiqueta: 'Hasta 1 día antes' },
+  ...[2, 3, 4, 5, 7].map((d) => ({ valor: String(d), etiqueta: `Hasta ${d} días antes` })),
+];
+
 /**
  * Página de recurrentes.
  */
@@ -52,7 +69,17 @@ export function RecurringPage() {
   const recurrentes = useRecurrentes();
   const [seleccionado, setSeleccionado] = useState<Recurrente | null>(null);
   const [editando, setEditando] = useState<Recurrente | 'nuevo' | null>(null);
+  const [parametros, setParametros] = useSearchParams();
   const lista = recurrentes.data ?? [];
+
+  // Abre la regla indicada en ?confirmar=<id> cuando ya cargó la lista, y limpia el parámetro.
+  const idConfirmar = Number(parametros.get('confirmar'));
+  useEffect(() => {
+    if (!idConfirmar || !recurrentes.data) return;
+    const regla = recurrentes.data.find((r) => r.id === idConfirmar);
+    if (regla) setSeleccionado(regla);
+    setParametros({}, { replace: true });
+  }, [idConfirmar, recurrentes.data, setParametros]);
 
   return (
     <>
@@ -159,8 +186,9 @@ function DetalleRecurrente({
 }
 
 /**
- * Acciones sobre una regla: registrar la ocurrencia (con monto ajustable), saltarla, pausar,
- * editar o eliminar.
+ * Acciones sobre una regla: registrar la ocurrencia (con monto y fecha ajustables), saltarla,
+ * pausar, editar o eliminar. Si se registra antes de su fecha, la fecha propuesta es hoy (el día
+ * en que llegó o se pagó); si no, su fecha programada.
  */
 function AccionesRecurrente({
   r,
@@ -176,6 +204,12 @@ function AccionesRecurrente({
   const guardar = useGuardarRecurrente();
   const eliminar = useEliminarRecurrente();
   const [monto, setMonto] = useState(() => centavosATexto(r.amountCents));
+  // Hoy si llegó (o se pagó) antes de su fecha; si no, la fecha programada.
+  const [fecha, setFecha] = useState(() => [hoyIso(), r.nextDate].sort()[0] as string);
+  // La fecha más tardía permitida: hoy o la fecha programada (lo que sea después).
+  const fechaMaxima = [hoyIso(), r.nextDate].sort()[1];
+  const ingreso = r.type === 'income';
+  const desde = restarDias(r.nextDate, r.earlyDays);
 
   /** Cierra la hoja mostrando un aviso. */
   const terminar = (mensaje: string) => {
@@ -187,17 +221,31 @@ function AccionesRecurrente({
     <div className="flex flex-col gap-4 pb-2">
       <p className="text-sm text-texto-suave">
         Próxima: <strong>{fechaCompacta(r.nextDate)}</strong> · {r.categoryName} · {r.accountName}
+        {r.earlyDays > 0 && (
+          <span className="block text-apagado text-xs">
+            Puede llegar desde el {fechaCompacta(desde)} ({r.earlyDays === 1 ? '1 día' : `${r.earlyDays} días`} antes)
+          </span>
+        )}
       </p>
       {r.active && (
         <div className="flex flex-col gap-3 rounded-2xl bg-superficie-2 p-4">
-          <MoneyField etiqueta="Monto de esta vez" value={monto} onChange={(e) => setMonto(e.target.value)} />
+          <div className="grid grid-cols-2 gap-3">
+            <MoneyField etiqueta="Monto de esta vez" value={monto} onChange={(e) => setMonto(e.target.value)} />
+            <Input
+              etiqueta={ingreso ? 'Llegó el' : 'Fecha'}
+              type="date"
+              value={fecha}
+              max={fechaMaxima}
+              onChange={(e) => setFecha(e.target.value)}
+            />
+          </div>
           <div className="flex gap-2">
             <Button
               className="flex-1"
               cargando={registrar.isPending}
               onClick={() =>
                 registrar.mutate(
-                  { id: r.id, amountCents: textoACentavos(monto) ?? undefined },
+                  { id: r.id, amountCents: textoACentavos(monto) ?? undefined, date: fecha || undefined },
                   {
                     onSuccess: () => terminar(`${r.name} registrado`),
                     onError: (e) =>
@@ -206,7 +254,7 @@ function AccionesRecurrente({
                 )
               }
             >
-              Registrar ahora
+              {ingreso ? 'Ya llegó' : 'Registrar'}
             </Button>
             <Button
               variante="secundario"
@@ -266,6 +314,7 @@ function FormularioRecurrente({
   const [frecuencia, setFrecuencia] = useState<FrecuenciaRecurrente>('monthly');
   const [fecha, setFecha] = useState(hoyIso());
   const [modo, setModo] = useState<ModoRecurrente>('remind');
+  const [anticipo, setAnticipo] = useState('0');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -278,6 +327,7 @@ function FormularioRecurrente({
     setFrecuencia(recurrente?.frequency ?? 'monthly');
     setFecha(recurrente?.nextDate ?? hoyIso());
     setModo(recurrente?.mode ?? 'remind');
+    setAnticipo(String(recurrente?.earlyDays ?? 0));
     setError(null);
   }, [abierto, recurrente, cuentas.data]);
 
@@ -300,6 +350,8 @@ function FormularioRecurrente({
         nextDate: fecha,
         dayOfMonth: Number(fecha.slice(8, 10)),
         mode: modo,
+        // Solo los ingresos "llegan"; un gasto se registra cuando se paga.
+        earlyDays: tipo === 'income' ? Number(anticipo) : 0,
       },
       {
         onSuccess: () => {
@@ -358,6 +410,19 @@ function FormularioRecurrente({
           />
         </div>
         <Input etiqueta="Próxima fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        {frecuencia === 'semimonthly' && (
+          <p className="-mt-2 text-apagado text-xs">
+            Se repite los días 15 y fin de mes. Si eliges otro día, se toma el 15 o el fin de mes siguiente.
+          </p>
+        )}
+        {tipo === 'income' && (
+          <Select
+            etiqueta="Puede llegar antes"
+            value={anticipo}
+            onChange={(e) => setAnticipo(e.target.value)}
+            opciones={OPCIONES_ANTICIPO}
+          />
+        )}
         <SegmentedControl
           etiqueta="Modo"
           opciones={[
@@ -367,11 +432,7 @@ function FormularioRecurrente({
           valor={modo}
           onChange={setModo}
         />
-        <p className="-mt-2 text-apagado text-xs">
-          {modo === 'auto'
-            ? 'Se registra automáticamente en su fecha y te avisamos.'
-            : 'Te avisamos el día anterior y el mismo día; lo registras con un toque.'}
-        </p>
+        <p className="-mt-2 text-apagado text-xs">{textoModo(modo, tipo === 'income' ? Number(anticipo) : 0)}</p>
         {error && (
           <p role="alert" className="rounded-xl bg-peligro/10 px-3 py-2 text-peligro-suave text-sm">
             {error}
@@ -383,4 +444,19 @@ function FormularioRecurrente({
       </div>
     </Sheet>
   );
+}
+
+/**
+ * Explica qué pasa en cada modo, según si la ocurrencia puede llegar antes de su fecha.
+ */
+function textoModo(modo: ModoRecurrente, anticipo: number) {
+  if (anticipo > 0) {
+    const desde = anticipo === 1 ? 'un día antes' : `${anticipo} días antes`;
+    return modo === 'auto'
+      ? `Desde ${desde} te preguntamos si ya llegó; si no lo confirmas, se registra solo en su fecha.`
+      : `Desde ${desde} te preguntamos si ya llegó y lo confirmas con un toque, con la fecha real.`;
+  }
+  return modo === 'auto'
+    ? 'Se registra automáticamente en su fecha y te avisamos.'
+    : 'Te avisamos el día anterior y el mismo día; lo registras con un toque.';
 }
