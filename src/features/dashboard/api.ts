@@ -47,14 +47,27 @@ export interface ResumenDeseos {
   top: { id: number; name: string; priceCents: number; savedCents: number; percentSaved: number } | null;
 }
 
+/**
+ * Totales de un mes. Los ingresos se cuentan por su mes contable: incluyen los fondos iniciales
+ * (ingresos del mes anterior pasados a este) y excluyen los que pasan al siguiente.
+ */
+export interface TotalesMes {
+  incomeCents: number;
+  expenseCents: number;
+  /** Ingresos del mes anterior que cuentan para este (ya incluidos en `incomeCents`). */
+  openingFundsCents: number;
+  /** Ingresos de este mes que cuentan para el siguiente (no incluidos en `incomeCents`). */
+  carriedOverCents: number;
+}
+
 export interface Dashboard {
   month: string;
   today: string;
   netWorthCents: number;
   /** Efectivo en la mano: suma de las cuentas de tipo efectivo. */
   cashCents: number;
-  currentMonth: { incomeCents: number; expenseCents: number };
-  previousMonth: { incomeCents: number; expenseCents: number };
+  currentMonth: TotalesMes;
+  previousMonth: TotalesMes;
   debts: { iOweCents: number; owedToMeCents: number; activeCount: number };
   upcomingPayments: ProximoPago[];
   /** Ingresos por confirmar (salario que puede llegar antes de su fecha). */

@@ -26,6 +26,7 @@ export const SECCIONES: readonly SeccionNavegacion[] = [
       '/deseos',
       '/presupuestos',
       '/recurrentes',
+      '/fondos-iniciales',
       '/reportes',
       '/por-aprobar',
       '/notificaciones',

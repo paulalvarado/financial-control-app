@@ -30,8 +30,9 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { useSesion } from '@/features/auth/api';
 import { IncomeToConfirm } from '@/features/recurring/components/IncomeToConfirm';
 import { TransactionRow } from '@/features/transactions/components/TransactionRow';
+import { mesSiguiente as proximoMes } from '@/features/transactions/lib/budget-month';
 import { cn } from '@/lib/cn';
-import { fechaCompacta, fechaCorta, nombreMes, relativoEnDias, saludo } from '@/lib/dates';
+import { fechaCompacta, fechaCorta, nombreDeMes, nombreMes, relativoEnDias, saludo } from '@/lib/dates';
 import { useUiStore } from '@/stores/ui.store';
 import { type Dashboard, useDashboard } from '../api';
 
@@ -281,10 +282,15 @@ function EnlaceVerTodo({ a }: { a: string }) {
 /**
  * Tarjeta lima con ingresos, gastos, el porcentaje de ingresos ya gastado y la comparación de
  * gastos con el mes anterior.
+ *
+ * Los ingresos incluyen los fondos iniciales (ingresos de fin del mes anterior pasados a este).
+ * Si hay gastos sin ingresos, invita a revisar si algo de fin de mes debería contar aquí.
  */
 function ResumenMes({ datos }: { datos: Dashboard | undefined }) {
   const ingresos = datos?.currentMonth.incomeCents ?? 0;
   const gastos = datos?.currentMonth.expenseCents ?? 0;
+  const fondosIniciales = datos?.currentMonth.openingFundsCents ?? 0;
+  const pasanAlSiguiente = datos?.currentMonth.carriedOverCents ?? 0;
   const gastosPrevios = datos?.previousMonth.expenseCents ?? 0;
   const porcentaje = ingresos > 0 ? Math.round((gastos / ingresos) * 100) : 0;
   const variacion = gastosPrevios > 0 ? Math.round(((gastos - gastosPrevios) / gastosPrevios) * 100) : null;
@@ -306,6 +312,11 @@ function ResumenMes({ datos }: { datos: Dashboard | undefined }) {
             <ArrowDownLeft className="size-3.5" aria-hidden="true" /> Ingresos
           </p>
           <AnimatedMoney centavos={ingresos} className="cifras font-bold text-[22px]" />
+          {fondosIniciales > 0 && (
+            <Link to="/fondos-iniciales" className="block font-medium text-[11px] underline-offset-2 hover:underline">
+              Incluye <Money centavos={fondosIniciales} /> del mes anterior
+            </Link>
+          )}
         </div>
         <div>
           <p className="flex items-center gap-1 font-medium text-xs">
@@ -322,6 +333,21 @@ function ResumenMes({ datos }: { datos: Dashboard | undefined }) {
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
         />
       </div>
+      {datos && ingresos === 0 && gastos > 0 && (
+        <Link
+          to="/fondos-iniciales"
+          className="flex items-center justify-between gap-2 rounded-2xl bg-acento-tinta/10 px-3 py-2 font-medium text-xs"
+        >
+          ¿Recibiste ingresos a fin del mes pasado? Haz que cuenten para este mes
+          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
+      )}
+      {datos && pasanAlSiguiente > 0 && (
+        <p className="font-medium text-xs">
+          <Money centavos={pasanAlSiguiente} /> de ingresos de este mes cuentan para{' '}
+          {nombreDeMes(proximoMes(datos.month))}
+        </p>
+      )}
       {variacion !== null && (
         <p className="font-medium text-xs">
           {variacion === 0

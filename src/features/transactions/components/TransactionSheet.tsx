@@ -5,6 +5,10 @@
  * Paso 2 · Detalles: categoría (cuadrícula de íconos), cuenta, destino, fecha y descripción.
  *
  * Registrar un gasto común toma 3 toques: monto → Continuar → categoría → Guardar.
+ *
+ * En los ingresos, un interruptor indica si cuentan para el mes siguiente (fondos iniciales: el
+ * salario del 30 que se usa en el mes que empieza). Se sugiere según el ajuste de los últimos
+ * días del mes hasta que el usuario lo toca.
  */
 
 import { ChevronLeft, Delete, Trash2 } from 'lucide-react';
@@ -18,12 +22,14 @@ import { Input } from '@/components/ui/Input';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Select } from '@/components/ui/Select';
 import { Sheet } from '@/components/ui/Sheet';
+import { Switch } from '@/components/ui/Switch';
 import { avisar } from '@/components/ui/Toaster';
 import { useCuentas } from '@/features/accounts/api';
 import { useCategorias } from '@/features/categories/api';
+import { useAjustes } from '@/features/settings/api';
 import { ApiError } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
-import { hoyIso } from '@/lib/dates';
+import { hoyIso, nombreDeMes } from '@/lib/dates';
 import { formatearDinero, textoACentavos } from '@/lib/money';
 import { useUiStore } from '@/stores/ui.store';
 import {
@@ -34,6 +40,7 @@ import {
   useRestaurarMovimiento,
 } from '../api';
 import { aplicarTecla, centavosATexto, formatearMontoEnEdicion, TECLAS, type Tecla } from '../lib/amount-input';
+import { mesDeFecha, mesSiguiente, pasaAlMesSiguiente } from '../lib/budget-month';
 
 const TIPOS = [
   { valor: 'expense', etiqueta: 'Gasto' },
@@ -67,6 +74,7 @@ export function TransactionSheet() {
     useUiStore();
   const cuentas = useCuentas();
   const categorias = useCategorias();
+  const ajustes = useAjustes();
   const guardar = useGuardarMovimiento();
   const eliminar = useEliminarMovimiento();
   const restaurar = useRestaurarMovimiento();
@@ -81,6 +89,8 @@ export function TransactionSheet() {
   const [descripcion, setDescripcion] = useState('');
   const [verTodas, setVerTodas] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Elección manual de "cuenta para el mes siguiente"; null = usar la sugerencia automática. */
+  const [mesSiguienteElegido, setMesSiguienteElegido] = useState<boolean | null>(null);
 
   const editando = movimientoEnEdicion;
   const esPagoDeDeuda = editando?.source === 'debt_payment';
@@ -90,6 +100,8 @@ export function TransactionSheet() {
     if (!altaRapidaAbierta) return;
     setError(null);
     setVerTodas(false);
+    // Al editar se respeta lo guardado; al crear, se sugiere según la fecha.
+    setMesSiguienteElegido(editando ? editando.budgetMonth !== null : null);
     if (editando) {
       setPaso('detalles');
       setTipo(editando.type);
@@ -122,6 +134,12 @@ export function TransactionSheet() {
   );
   const categoriasVisibles = verTodas ? categoriasDelTipo : categoriasDelTipo.slice(0, CATEGORIAS_VISIBLES);
   const centavos = textoACentavos(monto) ?? 0;
+
+  // Fondos iniciales: si este ingreso cuenta para el mes siguiente al de su fecha.
+  const mesQueSigue = mesSiguiente(mesDeFecha(fecha));
+  const cuentaParaMesSiguiente =
+    tipo === 'income' &&
+    (mesSiguienteElegido ?? pasaAlMesSiguiente(fecha, ajustes.data?.openingFunds.lastDays ?? null));
 
   /** Cambia el tipo y limpia la categoría si ya no corresponde. */
   const cambiarTipo = (nuevo: TipoMovimiento) => {
@@ -159,6 +177,7 @@ export function TransactionSheet() {
         toAccountId: tipo === 'transfer' ? destinoId : null,
         categoryId: tipo === 'transfer' ? null : categoriaId,
         date: fecha,
+        budgetMonth: cuentaParaMesSiguiente ? mesQueSigue : null,
         description: descripcion.trim() || null,
       },
       {
@@ -372,6 +391,22 @@ export function TransactionSheet() {
                   onBlur={alSalirDeDescripcion}
                 />
               </div>
+
+              {tipo === 'income' && (
+                <div className="flex items-center gap-3 rounded-2xl bg-superficie-2 px-4 py-3">
+                  <div className="flex-1">
+                    <p className="font-medium text-sm">Cuenta para {nombreDeMes(mesQueSigue)}</p>
+                    <p className="text-apagado text-xs">
+                      Fondos iniciales: lo usarás el próximo mes aunque llegó en este.
+                    </p>
+                  </div>
+                  <Switch
+                    activo={cuentaParaMesSiguiente}
+                    onCambiar={setMesSiguienteElegido}
+                    etiqueta={`Cuenta para ${nombreDeMes(mesQueSigue)}`}
+                  />
+                </div>
+              )}
 
               {error && (
                 <p role="alert" className="rounded-xl bg-peligro/10 px-3 py-2 text-peligro-suave text-sm">

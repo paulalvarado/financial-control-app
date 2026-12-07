@@ -1,9 +1,11 @@
 /**
- * Fila de un movimiento: ícono de categoría, descripción, detalle y monto con signo.
+ * Fila de un movimiento: ícono de categoría, descripción, detalle y monto con signo. Un ingreso
+ * que cuenta para el mes siguiente (fondo inicial) lo indica en el detalle.
  */
 import { ArrowLeftRight } from 'lucide-react';
 import { CategoryIcon } from '@/components/shared/CategoryIcon';
 import { Money } from '@/components/shared/Money';
+import { nombreDeMes } from '@/lib/dates';
 import type { Movimiento } from '../api';
 
 interface TransactionRowProps {
@@ -16,10 +18,14 @@ function titulo(m: Movimiento) {
   return m.description || m.categoryName || (m.type === 'transfer' ? 'Transferencia' : 'Movimiento');
 }
 
-/** Texto secundario: categoría · cuenta, o "Banco → Efectivo" en transferencias. */
+/**
+ * Texto secundario: categoría · cuenta (· para diciembre), o "Banco → Efectivo" en transferencias.
+ */
 function detalle(m: Movimiento) {
   if (m.type === 'transfer') return `${m.accountName} → ${m.toAccountName ?? '¿?'}`;
-  return [m.description ? m.categoryName : null, m.accountName].filter(Boolean).join(' · ');
+  return [m.description ? m.categoryName : null, m.accountName, m.budgetMonth && `para ${nombreDeMes(m.budgetMonth)}`]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /**

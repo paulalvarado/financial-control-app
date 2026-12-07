@@ -95,6 +95,13 @@ export const router = createBrowserRouter([
                 lazy: () => import('@/features/reports/pages/ReportsPage').then((m) => ({ Component: m.ReportsPage })),
               },
               {
+                path: 'fondos-iniciales',
+                lazy: () =>
+                  import('@/features/transactions/pages/OpeningFundsPage').then((m) => ({
+                    Component: m.OpeningFundsPage,
+                  })),
+              },
+              {
                 path: 'notificaciones',
                 lazy: () =>
                   import('@/features/notifications/pages/NotificationsPage').then((m) => ({

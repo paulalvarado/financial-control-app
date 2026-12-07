@@ -1,8 +1,8 @@
 /**
- * Tipos y hooks de datos de movimientos (`/transactions`), con lista infinita por cursor y
- * borrado con opción de deshacer.
+ * Tipos y hooks de datos de movimientos (`/transactions`), con lista infinita por cursor,
+ * borrado con opción de deshacer y fondos iniciales (ingresos que cuentan para el mes siguiente).
  */
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api-client';
 import { claves, invalidarFinanzas } from '@/lib/query-keys';
 
@@ -15,6 +15,8 @@ export interface Movimiento {
   type: TipoMovimiento;
   amountCents: number;
   date: string;
+  /** Mes `YYYY-MM` al que corresponde un ingreso si no es el de su fecha (fondos iniciales). */
+  budgetMonth: string | null;
   description: string | null;
   notes: string | null;
   source: OrigenMovimiento;
@@ -36,6 +38,8 @@ export interface DatosMovimiento {
   toAccountId?: number | null;
   categoryId?: number | null;
   date: string;
+  /** Solo ingresos: el mes siguiente al de la fecha, o null para su propio mes. */
+  budgetMonth?: string | null;
   description?: string | null;
   notes?: string | null;
 }
@@ -100,6 +104,43 @@ export function useRestaurarMovimiento() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => api.post<Movimiento>(`/transactions/${id}/restore`),
+    onSuccess: () => invalidarFinanzas(queryClient),
+  });
+}
+
+/** Ingreso del mes anterior en la pantalla de fondos iniciales. */
+export interface IngresoFondoInicial extends Movimiento {
+  /** Si ya cuenta como fondo inicial del mes consultado. */
+  counts: boolean;
+}
+
+/** Fondos iniciales de un mes: ingresos del mes anterior y cuáles cuentan para este. */
+export interface FondosIniciales {
+  month: string;
+  previousMonth: string;
+  totalCents: number;
+  /** Últimos días del mes que se asignan solos al siguiente (null = desactivado). */
+  lastDays: number | null;
+  items: IngresoFondoInicial[];
+}
+
+/**
+ * Ingresos del mes anterior a `mes` y cuáles cuentan como fondos iniciales de `mes`.
+ * Su clave cuelga de la de movimientos: se refresca con cualquier cambio financiero.
+ */
+export function useFondosIniciales(mes: string) {
+  return useQuery({
+    queryKey: [...claves.movimientos, 'opening-funds', mes],
+    queryFn: () => api.get<FondosIniciales>(`/transactions/opening-funds?${aQuery({ month: mes })}`),
+  });
+}
+
+/** Cambia solo el mes contable de un ingreso (pasarlo al mes siguiente o regresarlo). */
+export function useAsignarMesContable() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, budgetMonth }: { id: number; budgetMonth: string | null }) =>
+      api.patch<Movimiento>(`/transactions/${id}/budget-month`, { budgetMonth }),
     onSuccess: () => invalidarFinanzas(queryClient),
   });
 }

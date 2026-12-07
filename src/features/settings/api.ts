@@ -13,6 +13,8 @@ export interface Ajustes {
   debtReminderDays: number[];
   quietHours: { enabled: boolean; start: string; end: string };
   notificationTypes: Record<string, boolean>;
+  /** Fondos iniciales: últimos días del mes cuyos ingresos cuentan para el siguiente (null = no). */
+  openingFunds: { lastDays: number | null };
 }
 
 export interface Dispositivo {

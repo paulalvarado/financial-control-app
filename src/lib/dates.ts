@@ -114,6 +114,15 @@ export function mesCorto(mes: string): string {
 }
 
 /**
+ * Nombre del mes de un `YYYY-MM` en minúsculas, para usar dentro de una frase:
+ * "2026-12" → "diciembre".
+ */
+export function nombreDeMes(mes: string): string {
+  const [y, m] = mes.split('-').map(Number) as [number, number];
+  return new Intl.DateTimeFormat(LOCALE, { month: 'long' }).format(new Date(y, m - 1, 1));
+}
+
+/**
  * Mes y año legibles de un `YYYY-MM`: "2026-11" → "Noviembre 2026".
  */
 export function mesLargo(mes: string): string {

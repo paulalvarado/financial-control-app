@@ -69,6 +69,7 @@ Las URLs visibles están en español; el código y la API siguen en inglés.
 | `/presupuestos` | Límites mensuales por categoría |
 | `/deseos` · `/deseos/:id` | Deseos: lista con lo apartado y la cuenta de ahorro (`SavingsAccount`); detalle con plan (contado o cuotas por día, semana, quincena o mes), aportes y registro de la compra |
 | `/recurrentes` | Ingresos y gastos fijos (registrar con monto y fecha, saltar, pausar). `?confirmar=<id>` abre la regla directamente (desde la tarjeta "¿Ya te llegó tu salario?" del inicio, `features/recurring/components/IncomeToConfirm.tsx`) |
+| `/fondos-iniciales` | Ingresos del mes anterior que cuentan para el mes elegido (interruptor por ingreso) y asignación automática de los últimos N días del mes (`features/transactions/pages/OpeningFundsPage.tsx`) |
 | `/reportes` | Gráficas y exportación CSV |
 | `/notificaciones` | Centro de notificaciones |
 | `/por-aprobar` | Gastos detectados en Gmail (deslizar para decidir) |
