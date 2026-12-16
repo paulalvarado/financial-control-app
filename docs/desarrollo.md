@@ -3,7 +3,7 @@
 ## Requisitos
 
 - Node.js LTS y npm instalados en la PC (la app **no** corre en Docker durante el desarrollo, para máximo rendimiento de Vite).
-- La API levantada en Docker en `http://localhost:3000` (ver [entorno de la API](../../financial-control-api/docs/entorno-docker.md)).
+- La API levantada en Docker en `http://localhost:3000` (ver [entorno de la API](https://github.com/paulalvarado/financial-control-api/blob/main/docs/entorno-docker.md)).
 
 ## Archivo `.env`
 

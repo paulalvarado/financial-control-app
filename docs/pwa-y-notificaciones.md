@@ -1,6 +1,6 @@
 # PWA y notificaciones (App)
 
-Visión general de alertas y tipos de notificación: [docs/06-notificaciones-push.md](../../docs/06-notificaciones-push.md).
+Visión general de alertas y tipos de notificación: [docs/06-notificaciones-push.md](https://github.com/paulalvarado/financial-control-api/blob/main/docs/general/06-notificaciones-push.md).
 
 ## Configuración PWA (`vite-plugin-pwa`)
 

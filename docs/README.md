@@ -25,4 +25,4 @@ npm run dev        # http://localhost:5173 (requiere la API en Docker en :3000)
 
 ## Documentación general
 
-Visión, modelo de datos, reglas de negocio y despliegue global: [../../docs](../../docs/README.md).
+Visión, modelo de datos, reglas de negocio y despliegue global: [financial-control-api/docs/general](https://github.com/paulalvarado/financial-control-api/blob/main/docs/general/README.md).
